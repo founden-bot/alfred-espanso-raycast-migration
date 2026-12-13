@@ -1,0 +1,49 @@
+{
+  "dataset": "macOS Cross-Launcher Snippet Schema Compatibility Matrix (2026-2027)",
+  "license": "CC BY 4.0",
+  "source": "https://slashtype.co/snippet-converter",
+  "formats": [
+    {
+      "app": "Alfred Powerpack",
+      "export_format": ".alfredsnippets (ZIP of JSON + info.plist)",
+      "prefix_suffix_support": true,
+      "cloud_sync_native": false,
+      "slashtype_direct_import": true
+    },
+    {
+      "app": "Raycast",
+      "export_format": "JSON array [{name, keyword, text}]",
+      "prefix_suffix_support": false,
+      "cloud_sync_native": "Pro only ($96/yr)",
+      "slashtype_direct_import": true
+    },
+    {
+      "app": "Espanso",
+      "export_format": "YAML (matches: [{trigger, replace}])",
+      "prefix_suffix_support": false,
+      "cloud_sync_native": false,
+      "slashtype_direct_import": true
+    },
+    {
+      "app": "TextExpander",
+      "export_format": "CSV (abbreviation, expansion, label)",
+      "prefix_suffix_support": true,
+      "cloud_sync_native": "Paid ($47.88-$119.52/user/yr)",
+      "slashtype_direct_import": true
+    },
+    {
+      "app": "aText",
+      "export_format": "CSV / TSV",
+      "prefix_suffix_support": false,
+      "cloud_sync_native": "iCloud/Dropbox",
+      "slashtype_direct_import": true
+    },
+    {
+      "app": "macOS Text Substitutions",
+      "export_format": "Text Substitutions.plist (XML)",
+      "prefix_suffix_support": false,
+      "cloud_sync_native": "iCloud (unreliable in Electron)",
+      "slashtype_direct_import": true
+    }
+  ]
+}
