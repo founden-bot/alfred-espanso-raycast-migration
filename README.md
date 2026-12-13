@@ -1,2 +1,26 @@
-# alfred-espanso-raycast-migration
-Cross-launcher macOS snippet migration guide and schema converter for Alfred (.alfredsnippets), Espanso (YAML), Raycast (JSON), and macOS Text Substitutions (.plist).
+# Alfred, Espanso & Raycast Snippets Cross-Launcher Migration Guide (2026-2027)
+
+Complete schema reference and open dataset for moving Mac text-expansion snippets across **Alfred** (`.alfredsnippets`), **Espanso** (`base.yml`), **Raycast** (Export Snippets JSON), **TextExpander** (CSV), **aText** (CSV), and **macOS Text Substitutions** (`.plist`).
+
+- **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
+- **Alfred Multi-Mac Cloud Sync Guide:** [slashtype.co/alfred-snippets](https://slashtype.co/alfred-snippets?utm_source=github-aer-guide)
+- **Espanso Native Swift Alternative:** [slashtype.co/espanso-alternative](https://slashtype.co/espanso-alternative?utm_source=github-aer-guide)
+- **Raycast Snippets Sync Without $96/yr Pro:** [slashtype.co/raycast-snippets](https://slashtype.co/raycast-snippets?utm_source=github-aer-guide)
+
+## Format Compatibility Matrix
+
+| Source App | Export File | Native Multi-Mac Cloud Sync | Direct Slashtype Import |
+|---|---|---|---|
+| **Alfred** | `.alfredsnippets` (zip) | Requires Dropbox/iCloud folder | Yes (preserves prefix/suffix) |
+| **Raycast** | `.json` | Raycast Pro ($96/yr) | Yes (plus Raycast Store extension) |
+| **Espanso** | `base.yml` (YAML) | Manual Git / iCloud | Yes (supports multi-triggers) |
+| **TextExpander** | `.csv` | $47.88-$119.52/user/yr | Yes (header or headerless CSV) |
+| **aText** | `.csv` | Manual sync | Yes |
+| **macOS Text Replacements** | `Text Substitutions.plist` | iCloud (often stalls) | Yes (auto-offers leading `/` prefix) |
+
+Full JSON schema dataset: [`data/snippet-format-matrix-2027.json`](data/snippet-format-matrix-2027.json).
+
+## Pricing After Migration
+- **Slashtype Free**: 20 snippets on 1 Mac (native Swift menu-bar app, 620 KB, Apple Developer ID notarized).
+- **Slashtype Personal Lifetime**: **$39 once for life** (unlimited snippets, up to 5 Macs).
+- **Slashtype Team**: **$240/yr flat** (unlimited snippets, up to 25 Macs, zero per-seat fees).
