@@ -42,3 +42,13 @@ Use the same cloud-synced snippet library across macOS, launchers, and browsers:
 - **Setapp (Membership & Single App):** [Slashtype on Setapp](https://go.setapp.com/stp1703?refAppID=2256)
 - **Browser Extension (Windows / Linux / Edge / Firefox / Chromium):** [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/lpmliicfbpblhgjpckomlainmdkkcbbp) · [Firefox Add-ons](https://addons.mozilla.org/addon/slashtype-text-expander/) · [Open-source extension repo](https://github.com/founden-bot/slashtype-browser-extension)
 - **Raycast Store:** [Slashtype on Raycast Store](https://www.raycast.com/slashtype/slashtype)
+
+## Slashtype 0.3.3 Native Mac Desktop App & Install Options
+
+Want built-in multi-Mac cloud sync without editing YAML files or paying $96/year for Raycast Pro? **Slashtype 0.3.3** is a native Swift macOS desktop app and menu bar companion (Apple Silicon + Intel, macOS 13+, notarized):
+
+- **Direct DMG:** [Slashtype-0.3.3.dmg](https://slashtype.co/download/Slashtype-0.3.3.dmg)
+- **Homebrew Cask:** `brew install --cask founden-bot/slashtype/slashtype`
+- **Setapp (Membership & Single App):** [slashtype.co/setapp](https://slashtype.co/setapp)
+- **Pricing:** Free for 20 snippets (1 Mac), **$39 once for life** (5 Macs, no subscription), or **$240/year flat** for up to 25 team Macs.
+- **Localized Mac Switcher Guides:** [English](https://slashtype.co/textexpander-alternative) | [Deutsch](https://slashtype.co/de/textexpander-alternative-mac) | [Français](https://slashtype.co/fr/alternative-textexpander-mac) | [Español](https://slashtype.co/es/alternativa-textexpander-mac) | [Nederlands](https://slashtype.co/nl/textexpander-alternatief-mac) | [日本語](https://slashtype.co/ja/textexpander-mac)
