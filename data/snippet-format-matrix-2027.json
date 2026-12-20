@@ -26,14 +26,14 @@
     },
     {
       "app": "TextExpander",
-      "export_format": "CSV (abbreviation, expansion, label)",
+      "export_format": "CSV (abbreviation, snippet, label) or .textexpander group",
       "prefix_suffix_support": true,
-      "cloud_sync_native": "Paid ($47.88-$119.52/user/yr)",
+      "cloud_sync_native": "Paid (Pro $60 or Business $120 per user per year)",
       "slashtype_direct_import": true
     },
     {
       "app": "aText",
-      "export_format": "CSV / TSV",
+      "export_format": "CSV",
       "prefix_suffix_support": false,
       "cloud_sync_native": "iCloud/Dropbox",
       "slashtype_direct_import": true
@@ -42,7 +42,7 @@
       "app": "macOS Text Substitutions",
       "export_format": "Text Substitutions.plist (XML)",
       "prefix_suffix_support": false,
-      "cloud_sync_native": "iCloud (unreliable in Electron)",
+      "cloud_sync_native": "iCloud",
       "slashtype_direct_import": true
     }
   ]
