@@ -4,6 +4,10 @@ Complete schema reference and open dataset for moving Mac text-expansion snippet
 
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
+## When the two Macs have different shortcuts
+
+Choose a Raycast JSON file and an Alfred collection, or two exports from the same app. If both use `/reply` for different messages, choose one or give the second a new shortcut. [Compare both exports locally](https://slashtype.co/merge-snippets?utm_source=github-aer-guide&utm_medium=readme&utm_campaign=two-macs) and download the merged JSON for free. Your original files stay unchanged.
+
 ### Check an export before moving it
 
 Choose your source and try a small export. First check a shortcut you use every day. Then check one with a placeholder, such as a date or clipboard reference. Review any skipped keywords and literal placeholders before switching.
