@@ -2,16 +2,38 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alfred, Espanso & Raycast Snippets Migration Guide (2026-2027)</title>
 <meta name="description" content="Move .alfredsnippets, Espanso YAML, Raycast JSON, and macOS Text Substitutions.plist into a single cloud-synced native Mac snippet library.">
-<style>body{font-family:-apple-system,BlinkMacSystemFont,'IBM Plex Sans',sans-serif;max-width:860px;margin:40px auto;padding:0 20px;background:#F7F5F0;color:#1C1917;line-height:1.6}a{color:#BE301A}table{width:100%;border-collapse:collapse;margin:20px 0;background:#fff}th,td{border:1px solid #d6d3d1;padding:10px 12px;text-align:left}th{background:#1C1917;color:#fff}.cta{display:inline-block;background:#BE301A;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;margin-right:10px}</style>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,'IBM Plex Sans',sans-serif;max-width:860px;margin:40px auto;padding:0 20px;background:#F7F5F0;color:#1C1917;line-height:1.6}a{color:#BE301A}table{width:100%;border-collapse:collapse;margin:20px 0;background:#fff}th,td{border:1px solid #d6d3d1;padding:10px 12px;text-align:left}th{background:#1C1917;color:#fff}.cta{display:inline-block;background:#BE301A;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;margin-right:10px}
+body{margin:32px auto;overflow-wrap:anywhere}
+h1,h2{line-height:1.2;text-wrap:balance}
+.cta{margin:0 6px 8px 0;max-width:100%;box-sizing:border-box}
+a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+a.cta:focus-visible{outline-color:#1C1917}
+th[scope="row"]{background:#fff;color:inherit}
+.column{display:none}
+@media(max-width:720px){
+  body{margin:22px auto;padding:0 16px}
+  h1{font-size:1.6rem}
+  h2{font-size:1.25rem}
+  table,tbody,tr,th,td{display:block}
+  table{background:none}
+  thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  tr{border-radius:12px;background:white;border:1px solid #d6d3d1;margin-bottom:12px}
+  td,th[scope="row"]{background:none;padding:9px 14px;border:0}
+  td{border-top:1px solid #ede9e0;font-variant-numeric:tabular-nums}
+  th[scope="row"]{font-size:1.1rem}
+  .column{display:block;font-size:.81rem;color:#57534e}
+  .cta{display:block;margin-right:0;text-align:center}
+}
+</style>
 </head><body>
 <h1>Alfred, Espanso &amp; Raycast Snippets Migration Guide (2026-2027)</h1>
 <p>Reference specification and CC BY 4.0 schema compatibility dataset for moving snippet libraries across macOS launchers without Dropbox conflicts or $96/yr launcher sync subscriptions.</p>
 <p><a class="cta" href="https://slashtype.co/alfred-snippets?utm_source=ghpages-aer#check-snippets">Check an Alfred collection</a> <a class="cta" style="background:#1C1917" href="https://slashtype.co/espanso-alternative?utm_source=ghpages-aer#check-snippets">Check Espanso YAML</a> <a class="cta" style="background:#44403c" href="https://slashtype.co/raycast-snippets?utm_source=ghpages-aer#check-snippets">Check Raycast JSON</a></p>
-<table><thead><tr><th>Launcher</th><th>Export Format</th><th>Sync method or cost</th><th>Slashtype import</th></tr></thead><tbody>
-<tr><td>Alfred Powerpack</td><td>.alfredsnippets (ZIP)</td><td>Preferences sync folder</td><td>Yes (prefix/suffix preserved)</td></tr>
-<tr><td>Raycast</td><td>Export Snippets JSON</td><td>$96/yr (Raycast Pro)</td><td>Yes + Raycast Store extension</td></tr>
-<tr><td>Espanso</td><td>match/base.yml (YAML)</td><td>Manual Git/folder</td><td>Yes (multi-trigger support)</td></tr>
-<tr><td>macOS Text Replacements</td><td>Text Substitutions.plist</td><td>iCloud</td><td>Yes (optional / prefix safety)</td></tr>
+<table><thead><tr><th scope="col">Launcher</th><th scope="col">Export Format</th><th scope="col">Sync method or cost</th><th scope="col">Slashtype import</th></tr></thead><tbody>
+<tr><th scope="row">Alfred Powerpack</th><td><span class="column" aria-hidden="true">Export Format</span>.alfredsnippets (ZIP)</td><td><span class="column" aria-hidden="true">Sync method or cost</span>Preferences sync folder</td><td><span class="column" aria-hidden="true">Slashtype import</span>Yes (prefix/suffix preserved)</td></tr>
+<tr><th scope="row">Raycast</th><td><span class="column" aria-hidden="true">Export Format</span>Export Snippets JSON</td><td><span class="column" aria-hidden="true">Sync method or cost</span>$96/yr (Raycast Pro)</td><td><span class="column" aria-hidden="true">Slashtype import</span>Yes + Raycast Store extension</td></tr>
+<tr><th scope="row">Espanso</th><td><span class="column" aria-hidden="true">Export Format</span>match/base.yml (YAML)</td><td><span class="column" aria-hidden="true">Sync method or cost</span>Manual Git/folder</td><td><span class="column" aria-hidden="true">Slashtype import</span>Yes (multi-trigger support)</td></tr>
+<tr><th scope="row">macOS Text Replacements</th><td><span class="column" aria-hidden="true">Export Format</span>Text Substitutions.plist</td><td><span class="column" aria-hidden="true">Sync method or cost</span>iCloud</td><td><span class="column" aria-hidden="true">Slashtype import</span>Yes (optional / prefix safety)</td></tr>
 </tbody></table>
 <p>Try the free browser converter at <a href="https://slashtype.co/snippet-converter?utm_source=ghpages-aer">slashtype.co/snippet-converter</a> or download the notarized Mac app ($39 lifetime / $240/yr flat Team) at <a href="https://slashtype.co/pricing?utm_source=ghpages-aer">slashtype.co/pricing</a>.</p>
 </body></html>
