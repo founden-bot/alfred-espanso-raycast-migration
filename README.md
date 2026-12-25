@@ -48,3 +48,10 @@ Use the same cloud-synced snippet library across macOS, launchers, and browsers:
 - **Free Zero-Login Snippet Converter (TextExpander, Raycast, Alfred, Espanso, aText, macOS .plist)**: https://slashtype.co/snippet-converter?utm_source=github
 - [Slashtype on Setapp](https://slashtype.co/setapp)
 - **Localized Mac Switcher Guides:** [English](https://slashtype.co/textexpander-alternative) | [Deutsch](https://slashtype.co/de/textexpander-alternative-mac) | [Français](https://slashtype.co/fr/alternative-textexpander-mac) | [Español](https://slashtype.co/es/alternativa-textexpander-mac) | [Nederlands](https://slashtype.co/nl/textexpander-alternatief-mac) | [日本語](https://slashtype.co/ja/textexpander-mac)
+
+## 2027 Renewal Comparison & Role Packs
+
+- **TextExpander vs Raycast Pro vs Slashtype (3-year cost & sync comparison):** [slashtype.co/textexpander-vs-raycast-snippets](https://slashtype.co/textexpander-vs-raycast-snippets?utm_source=github-aer-guide)
+- **Recruiter 20-Message Pack:** [slashtype.co/recruiting-text-expander-mac](https://slashtype.co/recruiting-text-expander-mac?utm_source=github-aer-guide)
+- **Executive Assistant 20-Template Pack:** [slashtype.co/executive-assistant-text-expander-mac](https://slashtype.co/executive-assistant-text-expander-mac?utm_source=github-aer-guide)
+- **Multilingual Customer Success 20-Template Pack (EN/DE/FR/ES/NL/JA):** [slashtype.co/multilingual-customer-success-text-expander-mac](https://slashtype.co/multilingual-customer-success-text-expander-mac?utm_source=github-aer-guide)
