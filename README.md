@@ -21,9 +21,9 @@ Prices and steps read on raycast.com and manual.raycast.com in December 2026.
 | **TextExpander** | 5 active snippets, one swap every 2 weeks | Pro $60 a year, Business $120 per person a year |
 | **Espanso** | Everything, open source | None |
 | **Raycast snippets** | Unlimited on one Mac | $96 a year for sync |
-| **Slashtype** (ours) | 20 snippets on 1 computer | $39 once for unlimited snippets on up to 5 computers |
+| **Slashtype** (ours) | 20 snippets on 1 computer | $39 once for unlimited snippets on up to 5 computers, for personal and work use |
 | **aText** | 21-day trial | $29.99 once for 5 computers, or $4.99 a year for 3 |
-| **Typinator** | 30-day trial | $59.99 once for up to 2 Macs, or $39.99 a year on 3 devices |
+| **Typinator** | 30-day trial | $59.99 once for up to 2 Macs or $39.99 a year on 3 devices, both for private use only; $79.99 a year per person for work |
 
 TextExpander's Import/Export page writes a CSV of your snippets. The [free converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide) turns it into a file for Espanso or Raycast, and Slashtype imports it as it is: [slashtype.co/textexpander-alternative](https://slashtype.co/textexpander-alternative?utm_source=github-aer-guide).
 
