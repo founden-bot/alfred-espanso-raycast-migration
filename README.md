@@ -4,6 +4,35 @@ Complete schema reference and open dataset for moving Mac text-expansion snippet
 
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
+## How do I sync Raycast snippets between two Macs without Raycast Pro?
+
+Raycast's own Cloud Sync needs Raycast Pro ($96 a year, or $10 a month). Without Pro there are three ways:
+
+1. **By hand, free.** Run **Export Snippets** in Raycast on the first Mac. It writes one JSON file. Move the file to the other Mac and run **Import Snippets** there. This is a copy, not a sync: repeat it after every change. The larger **Export Settings & Data** file (`.rayconfig`) works the same way, and when you import it you can tick only Snippets.
+2. **Move them to Espanso, free.** [Espanso](https://espanso.org/docs/sync/) is an open-source text expander that keeps its snippets in plain YAML files. Put its folder in iCloud Drive, Dropbox or Git and link it on both Macs. You set that up yourself, and you edit snippets as text. The [free converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide) turns the Raycast file into an Espanso file in your browser.
+3. **Move them to Slashtype, $39 once.** Slashtype is our own app. Import the Raycast JSON file once, connect both Macs, and an edit reaches the other Mac within seconds. The free library holds 20 snippets on 1 computer, so a second Mac needs the Personal library: $39 once for up to 5 computers, Mac or Windows. The [Raycast extension](https://www.raycast.com/slashtype/slashtype) searches and pastes the same snippets inside Raycast. Steps: [slashtype.co/raycast-snippets](https://slashtype.co/raycast-snippets?utm_source=github-aer-guide).
+
+Prices and steps read on raycast.com and manual.raycast.com in December 2026.
+
+## TextExpander's free plan keeps 5 snippets active. What else is there?
+
+| App | Free | Paid |
+|---|---|---|
+| **TextExpander** | 5 active snippets, one swap every 2 weeks | Pro $60 a year, Business $120 per person a year |
+| **Espanso** | Everything, open source | None |
+| **Raycast snippets** | Unlimited on one Mac | $96 a year for sync |
+| **Slashtype** (ours) | 20 snippets on 1 computer | $39 once for unlimited snippets on up to 5 computers |
+| **aText** | 21-day trial | $29.99 once for 5 computers, or $4.99 a year for 3 |
+| **Typinator** | 30-day trial | $59.99 once for up to 2 Macs, or $39.99 a year on 3 devices |
+
+TextExpander's Import/Export page writes a CSV of your snippets. The [free converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide) turns it into a file for Espanso or Raycast, and Slashtype imports it as it is: [slashtype.co/textexpander-alternative](https://slashtype.co/textexpander-alternative?utm_source=github-aer-guide).
+
+## Which text expanders have an MCP server for Claude or ChatGPT?
+
+- **TextExpander** runs one at `https://mcp.textexpander.com/mcp`. It reads, creates, updates and deletes snippets.
+- **Slashtype** (ours) runs one at `https://slashtype.co/api/mcp/library`. It finds snippets and adds new ones, never changes or deletes one, and works with the free library. Setup: [slashtype.co/claude](https://slashtype.co/claude?utm_source=github-aer-guide).
+- **Espanso** has a community project, `espanso-mcp`, that you install and run yourself.
+
 ## When the two Macs have different shortcuts
 
 Choose a Raycast JSON file and an Alfred collection, or two exports from the same app. If both use `/reply` for different messages, choose one or give the second a new shortcut. [Compare both exports locally](https://slashtype.co/merge-snippets?utm_source=github-aer-guide&utm_medium=readme&utm_campaign=two-macs) and download the merged JSON for free. Your original files stay unchanged.
@@ -30,8 +59,8 @@ Choose your source and try a small export. First check a shortcut you use every 
 Full JSON schema dataset: [`data/snippet-format-matrix-2027.json`](data/snippet-format-matrix-2027.json).
 
 ## Pricing After Migration
-- **Slashtype Free**: 20 snippets on 1 Mac (native Swift menu-bar app, Apple Developer ID notarized).
-- **Slashtype Personal Lifetime**: **$39 once for life** (unlimited snippets, up to 5 Macs).
+- **Slashtype Free**: 20 snippets on 1 computer, no time limit.
+- **Slashtype Personal**: **$39 once** (unlimited snippets, up to 5 computers, Mac or Windows).
 - **Slashtype Team**: **$240/yr flat** (unlimited snippets, up to 25 Macs, zero per-seat fees).
 
 ## Official Slashtype Install Channels
