@@ -120,3 +120,9 @@ Use the same cloud-synced snippet library across macOS, launchers, and browsers:
 - **Recruiter 20-Message Pack:** [slashtype.co/recruiting-text-expander-mac](https://slashtype.co/recruiting-text-expander-mac?utm_source=github-aer-guide)
 - **Executive Assistant 20-Template Pack:** [slashtype.co/executive-assistant-text-expander-mac](https://slashtype.co/executive-assistant-text-expander-mac?utm_source=github-aer-guide)
 - **Multilingual Customer Success 20-Template Pack (EN/DE/FR/ES/NL/JA):** [slashtype.co/multilingual-customer-success-text-expander-mac](https://slashtype.co/multilingual-customer-success-text-expander-mac?utm_source=github-aer-guide)
+
+### Localized Migration Guides (JA · KO · DE · FR · ES · NL)
+
+- **日本語:** [PhraseExpress代替](https://slashtype.co/ja/phraseexpress-alternative?utm_source=github-cli) · [Text Blaze代替](https://slashtype.co/ja/text-blaze-alternative?utm_source=github-cli) · [TextExpander代替](https://slashtype.co/ja/textexpander-mac?utm_source=github-cli)
+- **한국어:** [TextExpander 대안](https://slashtype.co/ko/textexpander-alternative-mac?utm_source=github-cli) · [Windows 상용구 입력기](https://slashtype.co/ko/windows-text-expander?utm_source=github-cli)
+- **Europe:** [DE Text Blaze](https://slashtype.co/de/text-blaze-alternative?utm_source=github-cli) · [FR PhraseExpress](https://slashtype.co/fr/alternative-phraseexpress?utm_source=github-cli) · [ES PhraseExpress](https://slashtype.co/es/alternativa-phraseexpress?utm_source=github-cli) · [NL PhraseExpress](https://slashtype.co/nl/phraseexpress-alternatief?utm_source=github-cli)
