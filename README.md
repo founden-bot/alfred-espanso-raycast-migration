@@ -4,6 +4,42 @@ Complete schema reference and open dataset for moving Mac text-expansion snippet
 
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
+## Instant CLI Converter & Vertical Packs (`slashtype-convert` v1.0.0)
+
+Convert snippet exports **100% locally in Terminal** (zero uploads, zero dependencies) or export **8 ready-to-use vertical snippet packs (127 shortcuts)** — customer support macros, 20 zero-PHI clinical SOAP/DAP/BIRP charting templates with Tab `[blanks]`, technical recruiting replies, developer Git/CLI, SQL analytics, DevOps/Kubernetes, AI prompts, and sales SDR.
+
+### Install via Homebrew
+```bash
+brew install founden-bot/slashtype/slashtype-convert
+```
+
+### Or run zero-install in one command
+```bash
+curl -fsSL https://raw.githubusercontent.com/founden-bot/alfred-espanso-raycast-migration/main/bin/slashtype-convert | python3 - --list-packs
+```
+
+### Examples
+```bash
+# Convert TextExpander CSV to Slashtype JSON (with renewal savings audit)
+slashtype-convert textexpander-export.csv --to slashtype -o slashtype.json --seats 10
+
+# Convert Raycast JSON to Espanso YAML or Alfred .alfredsnippets
+slashtype-convert raycast-snippets.json --to espanso -o base.yml
+slashtype-convert raycast-snippets.json --to alfred -o migrated.alfredsnippets
+
+# Export a ready-to-use vertical pack into any expander format
+slashtype-convert --pack support --to slashtype -o support-macros.json
+slashtype-convert --pack clinical --to raycast -o clinical-soap-notes.json
+slashtype-convert --pack devtools --to espanso -o git-cli.yml
+slashtype-convert --pack sql --to textexpander -o sql-analytics.csv
+```
+
+- **Browser converter (zero install, paste or drop file):** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
+- **Team importer & renewal calculator ($39 once for 5 computers, $99/yr Team Starter for 10 computers until 31 Mar 2027, $240/yr Team for 25 computers):** [slashtype.co/import-snippets](https://slashtype.co/import-snippets?utm_source=github-aer-guide)
+- **Install the native Swift Mac app:** `brew install --cask founden-bot/slashtype/slashtype`
+
+---
+
 ## How do I sync Raycast snippets between two Macs without Raycast Pro?
 
 Raycast's own Cloud Sync needs Raycast Pro ($96 a year, or $10 a month). Without Pro there are three ways:
