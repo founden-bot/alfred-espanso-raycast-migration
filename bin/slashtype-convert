@@ -1,0 +1,1494 @@
+#!/usr/bin/env python3
+"""
+slashtype-convert — Zero-dependency local Mac snippet converter & vertical pack CLI.
+
+Convert text-expansion snippets 100% locally (zero uploads) between:
+  - TextExpander (.csv, .textexpander XML plist)
+  - Raycast (Export Snippets .json)
+  - Espanso (match/*.yml)
+  - Alfred (.alfredsnippets zip)
+  - aText (headerless .csv)
+  - macOS Text Substitutions (Text Substitutions.plist)
+  - Slashtype (.json)
+
+Or export 8 immediately usable vertical snippet packs (127 shortcuts: support macros,
+zero-PHI clinical SOAP notes with Tab [blanks], technical recruiting, developer Git/CLI,
+SQL analytics, DevOps/K8s, AI prompts, and sales SDR) into any format right in Terminal.
+
+Repository: https://github.com/founden-bot/alfred-espanso-raycast-migration
+Browser converter: https://slashtype.co/snippet-converter?utm_source=cli-convert
+Native Mac app: brew install --cask founden-bot/slashtype/slashtype
+License: CC0 / MIT
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import plistlib
+import re
+import sys
+import uuid
+import zipfile
+from pathlib import Path
+from typing import Any
+
+VERSION = "1.0.0"
+
+PACKS: list[dict[str, Any]] = [
+  {
+    "slug": "customer-support-macros",
+    "shortTitle": "Customer Support Macros",
+    "category": "Support & Success",
+    "audience": "Customer support, CX, and shared-inbox teams using Front, Zendesk, Intercom, Help Scout, Jira Service Management, and Slack Connect",
+    "snippets": [
+      {
+        "keyword": "/received",
+        "name": "Acknowledge a new ticket",
+        "text": "Hi [first name],\n\nThanks for flagging this. I am looking into [issue] now and will update you by [time and time zone].\n\nBest,\n[your name] ([company] Support)",
+        "alfredUid": "F8C20945-CB69-434B-ABA0-32CFD5FF2515"
+      },
+      {
+        "keyword": "/details",
+        "name": "Request repro steps and error text",
+        "text": "Hi [first name],\n\nTo narrow down [issue] quickly, could you share:\n1. The exact steps right before it happened\n2. Any error text or screenshot you saw\n3. Your browser or app version\n\nPlease remove any passwords or private keys before sending.\n\nBest,\n[your name]",
+        "alfredUid": "E85FD1F8-E967-42CE-996E-2B45435E2CC5"
+      },
+      {
+        "keyword": "/update",
+        "name": "Share an active progress update",
+        "text": "Hi [first name],\n\nQuick update on [issue]: [what we confirmed so far]. My next step is [next step], and I will check back in by [time and time zone].\n\nBest,\n[your name]",
+        "alfredUid": "6C27DC93-7D31-421C-97E2-CEE7C23C75DD"
+      },
+      {
+        "keyword": "/resolved",
+        "name": "Confirm a fix and ask for verification",
+        "text": "Hi [first name],\n\nWe updated [what changed] on your account. Could you try [step to confirm] and let me know if [issue] is cleared? Reply here anytime if anything still looks off.\n\nBest,\n[your name]",
+        "alfredUid": "8ECA558B-9510-44AF-B392-560FA4E8B520"
+      },
+      {
+        "keyword": "/closecheck",
+        "name": "Gentle bump before auto-closing",
+        "text": "Hi [first name],\n\nChecking in on [issue] to see if you still need a hand. I will mark this thread closed on [day] to keep your queue tidy, and replying here reopens it right away.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/docguide",
+        "name": "Share relevant help article and steps",
+        "text": "Hi [first name],\n\nHere are the exact steps for [task]:\n1. [Step one]\n2. [Step two]\n3. [Step three]\n\nFull walkthrough: [help link]\nReply here if any step looks different on your screen.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/cachechk",
+        "name": "Clear cache and test in a private window",
+        "text": "Hi [first name],\n\nCould you try signing in once from a private or incognito browser window to rule out a cached session or browser extension? If it works there, clearing cookies for [company] will fix it in your main window.\n\nLet me know what you see.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/ssohelp",
+        "name": "Sign-in or SSO troubleshooting",
+        "text": "Hi [first name],\n\nI checked the sign-in settings for [email]. Please confirm:\n- You are signing in with the exact address [email]\n- Your workspace uses [password / SSO provider]\n- Any spam filter is not holding emails from [company]\n\nReply with the exact message on screen and I will unblock access right away.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/workaround",
+        "name": "Known bug with temporary workaround",
+        "text": "Hi [first name],\n\nYou hit a confirmed bug with [feature] (tracking ref [ticket id]). Our engineering team is working on the fix. In the meantime, this workaround gets you unblocked:\n\n[workaround steps]\n\nI linked your thread to [ticket id] so I can message you the moment the fix ships.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/featurereq",
+        "name": "Log a feature request honestly",
+        "text": "Hi [first name],\n\n[company] does not support [requested feature] today. I logged your workflow and use case directly for our product team so we can reach back out if we ship it. In the meantime, the closest option is [closest alternative].\n\nThanks for the clear feedback.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/refundok",
+        "name": "Confirm refund issued",
+        "text": "Hi [first name],\n\nI processed a full refund of [amount] for invoice [invoice id]. Stripe sends it immediately, and most banks post it back to the original card within 5 to 10 business days.\n\nLet me know if your accounting team needs an updated receipt.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/invcopy",
+        "name": "Send invoice, receipt, or VAT update link",
+        "text": "Hi [first name],\n\nYou can download every paid invoice PDF and update your company name, billing email, or VAT/tax ID anytime here:\n[billing link]\n\nIf you need a W-9 or a custom PO number added to invoice [invoice id], reply with the details and I will attach it.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/payretry",
+        "name": "Failed card payment retry",
+        "text": "Hi [first name],\n\nThe latest renewal charge for [company] was declined by the card issuer. Your workspace is still active while you update the card here:\n[billing link]\n\nOnce saved, the open invoice clears automatically within a few minutes.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000013"
+      },
+      {
+        "keyword": "/planchg",
+        "name": "Seat or plan change confirmation",
+        "text": "Hi [first name],\n\nYour [company] account is now updated to [plan name] effective [date]. Any unused time on your previous cycle is automatically prorated on your next invoice at [billing link].\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000014"
+      },
+      {
+        "keyword": "/cancelok",
+        "name": "Cancellation confirmed cleanly",
+        "text": "Hi [first name],\n\nYour [company] subscription is canceled and will not renew. You keep full access through the end of the current period on [end date], and you can export your data anytime before then.\n\nIf there is one thing that would have made [company] a better fit, I would genuinely appreciate hearing it.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000015"
+      },
+      {
+        "keyword": "/handoff",
+        "name": "Warm handoff to specialist or Tier 2",
+        "text": "Hi [first name],\n\nI am looping in [specialist name] from our [team name] team so they can resolve [issue] directly without making you repeat anything. I shared full context from this thread and they will reply by [time and time zone].\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000016"
+      },
+      {
+        "keyword": "/escalate",
+        "name": "Internal bug escalation note for engineering",
+        "text": "Tier-2 Escalation ([ticket id])\n- Account / plan: [customer] ([plan])\n- Impact: [affected users or workflow]\n- Expected vs actual: [summary]\n- Repro steps: [steps]\n- Customer deadline / SLA: [time and time zone]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000017"
+      },
+      {
+        "keyword": "/incident",
+        "name": "Active outage or incident acknowledgment",
+        "text": "Hi [first name],\n\nWe are currently investigating an incident affecting [affected service]. Our engineering team is actively working on recovery and posting live updates here:\n[status page]\n\nNext update is scheduled for [time and time zone]. I will follow up directly on this thread once service is fully restored.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000018"
+      },
+      {
+        "keyword": "/secpack",
+        "name": "Security, DPA, and privacy packet",
+        "text": "Hi [first name],\n\nHere are [company]'s security and privacy documents for your review:\n- Security architecture & permissions: [help link]\n- Data Processing Addendum (DPA): [dpa link]\n- Subprocessors & uptime status: [status page]\n\nReply if your security team has a specific questionnaire to fill out.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000019"
+      },
+      {
+        "keyword": "/slahours",
+        "name": "After-hours or SLA expectation reply",
+        "text": "Hi [first name],\n\nThanks for reaching out. Our team is live [support hours] and we review every ticket in order. For urgent service issues, live status is always posted at [status page]. I will follow up on [issue] first thing during our next support window.\n\nBest,\n[your name]",
+        "alfredUid": "1101A001-5A4B-4C8D-9E1F-000000000020"
+      }
+    ]
+  },
+  {
+    "slug": "technical-recruiter",
+    "shortTitle": "Recruiters & Hiring",
+    "category": "Recruiting & Sales",
+    "audience": "Recruiters, sourcers and hiring managers",
+    "snippets": [
+      {
+        "keyword": "/reach",
+        "name": "First message to someone who isn't looking",
+        "text": "Hi [first name],\n\nI'm writing because of [something specific they did]. I'm hiring a [role] at [company] ([location], [pay range]), and the first thing they'd work on is [first project].\n\nWould a 15-minute call be worth it to you? A one-word no is fine too.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/connect",
+        "name": "Note with a connection request",
+        "text": "Hi [first name], I hire for [company] and liked [something specific]. We're looking for a [role]. Can I send you the details? [your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000015"
+      },
+      {
+        "keyword": "/nudge",
+        "name": "Follow-up with one new detail",
+        "text": "Hi [first name],\n\nOne thing I left out last time: [one new detail, such as who they'd report to].\n\nThe [role] role is still open and pays [pay range]. Is it worth a short call, or is this a bad moment?\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000016"
+      },
+      {
+        "keyword": "/lastnote",
+        "name": "Last message",
+        "text": "Hi [first name],\n\nI'll leave it here so I don't fill your inbox. If the [role] role or a move in general gets interesting later, reply to this message and I'll pick it up from there.\n\nAll the best,\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000017"
+      },
+      {
+        "keyword": "/whoelse",
+        "name": "Ask who else would fit",
+        "text": "Hi [first name],\n\nThanks for the quick answer, that makes sense.\n\nIs there someone you've worked with who'd be good at this? It's a [role] at [company], [location], [pay range]. A name is enough, and I'll only say it came from you if you're happy with that.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000018"
+      },
+      {
+        "keyword": "/screen",
+        "name": "Invite to a first call",
+        "text": "Hi [first name],\n\nGood to hear from you. The next step is a 20-minute call: I'll tell you about the team and the [role] role, and you tell me what you want next.\n\nPick a time here: [scheduling link]\nIf none of them work, send me two times and your time zone.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/times",
+        "name": "Ask for times",
+        "text": "Hi [first name],\n\nThe next step is a [length] interview with [interviewer]. Could you send me three times that suit you between [first day] and [last day], with your time zone? I'll confirm one of them by email.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/confirm",
+        "name": "Interview confirmation",
+        "text": "Hi [first name],\n\nYour interview for the [role] role is confirmed.\n\nWhen: [day, time and time zone]\nWith: [interviewer and their job]\nWhere: [meeting link or address]\nHow long: [length]\n\nIf something comes up, reply here and we'll move it.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/resched",
+        "name": "Move an interview",
+        "text": "Hi [first name],\n\nI have to move our call on [day]. I'm sorry for the trouble.\n\nWould [new time] or [second new time] work? You can also pick any other time here: [scheduling link]\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000019"
+      },
+      {
+        "keyword": "/prep",
+        "name": "What to expect in the interview",
+        "text": "Hi [first name],\n\nHere's what to expect on [day]:\n\n- You'll speak with [interviewer], who [what they do on the team].\n- It takes [length] and covers [topics].\n- It helps to have [one useful example] ready. There's no need to prepare [what they can skip].\n\nAny questions before then, just reply.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/comp",
+        "name": "Answer about pay",
+        "text": "Hi [first name],\n\nGood question to ask now. The range for the [role] role is [pay range], plus [bonus, equity or benefits]. Where someone lands in it depends on [what decides it].\n\nIs that in line with what you're looking for?\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/nonews",
+        "name": "No decision yet",
+        "text": "Hi [first name],\n\nThere's no decision yet, and I didn't want you to wonder. We're still waiting for [what is still open].\n\nI expect to know more by [day] and will write to you then either way.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000020"
+      },
+      {
+        "keyword": "/intake",
+        "name": "Questions for a new role",
+        "text": "[role], intake with [hiring manager]\n\nWhy the role is open: [new role or replacement]\nWhat they must get done in six months: [first results]\nMust have: [what they can't do the job without]\nCan be learned here: [what is only nice to have]\nPay range: [pay range]\nLocation: [location]\nInterviews, and who runs each: [steps]\nWho decides, and within how many days: [name and days]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000021"
+      },
+      {
+        "keyword": "/hmbrief",
+        "name": "Introduce a candidate to the hiring manager",
+        "text": "[candidate name] for [role]\n\nNow: [current job and company]\nProfile: [link]\nWhy I'm sending them: [what they did that matches the must-haves]\nWhat I'd still ask: [what the first call left open]\nPay they're looking for: [their number]\nCan start: [notice period]\n\nShall I book the first interview? A yes or no by [day] would help.",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/debrief",
+        "name": "Ask for interview feedback",
+        "text": "Hi [hiring manager],\n\nHow was [candidate name] on [day]? Three short answers are enough:\n\n1. Would you hire them, and how sure are you?\n2. What did they say or do that shows it?\n3. What would you still want to check?\n\nI'd like to give them an answer by [answer day].\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000022"
+      },
+      {
+        "keyword": "/passcv",
+        "name": "No after an application",
+        "text": "Hi [first name],\n\nThank you for applying for the [role] role at [company]. We won't be taking your application further. We're going ahead with people who have more experience in [the requirement that decided it].\n\nThank you for the time you put into it, and good luck with your search.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000023"
+      },
+      {
+        "keyword": "/reject",
+        "name": "No after interviews",
+        "text": "Hi [first name],\n\nThank you for the time you gave us for the [role] role. We've decided to go with someone else.\n\nWhat the team liked: [a real strength]\nWhat decided it: [the job-related reason]\n\nIf you'd like to talk it through, I'm happy to call.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/offer",
+        "name": "Offer",
+        "text": "Hi [first name],\n\nGood news: the team would like you to join [company] as [role].\n\nPay: [salary and bonus]\nStart date: [start date]\nLocation: [location]\nYou'd report to: [manager]\n\nThe written offer is attached. Shall we go through it together on [day]? I'd like to hear your questions before you decide, and an answer by [answer day] would be great.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/refchk",
+        "name": "Reference request",
+        "text": "Hi [reference name],\n\n[candidate name] gave me your name as someone who worked closely with them. We're considering them for a [role] role at [company].\n\nCould you spare 10 minutes this week? I'd ask:\n\n1. What did you work on together?\n2. What are they better at than most people?\n3. What should their next manager help them with?\n4. Would you work with them again?\n\nAnswering by email is fine too.\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000013"
+      },
+      {
+        "keyword": "/keepwarm",
+        "name": "Write again when the time is right",
+        "text": "Hi [first name],\n\nWe spoke in [month], and you said you'd look again once [what had to change]. So here I am.\n\nI'm hiring a [role] at [company], [location], [pay range]. Would you like to hear more?\n\n[your name]",
+        "alfredUid": "1102B001-5A4B-4C8D-9E1F-000000000014"
+      }
+    ]
+  },
+  {
+    "slug": "sales-sdr",
+    "shortTitle": "Sales SDR & AE",
+    "category": "Recruiting & Sales",
+    "audience": "SDRs, BDRs, Account Executives, and founder-led sales teams on Mac",
+    "snippets": [
+      {
+        "keyword": "/sintro",
+        "name": "Short outbound intro",
+        "text": "Hi [first name],\n\nNoticed [specific trigger at company]. Teams in [industry] usually run into [concrete bottleneck] at that stage.\n\nWe help [peer companies] solve it by [one-line outcome]. Worth a 15-minute look next week?\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/swarm",
+        "name": "Warm referral opener",
+        "text": "Hi [first name],\n\n[Mutual contact] suggested I reach out regarding [topic]. They mentioned your team is evaluating [goal] this quarter.\n\nHappy to share how we approached this with [customer] on a brief call. Do any slots next week work?\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/sbump",
+        "name": "Concise follow-up bump",
+        "text": "Hi [first name],\n\nQuick follow-up on my note below. Still happy to send a 2-minute walkthrough tailored to [company] if a live call is too much right now.\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/disco",
+        "name": "Discovery call agenda",
+        "text": "Hi [first name],\n\nLooking forward to our call on [date and time zone]. Proposed 20-minute agenda:\n1. Current workflow and what prompted the search\n2. Must-have requirements and timeline\n3. Quick look at whether we are a fit (and next steps if so)\n\nAnything else you want to make sure we cover?\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/recap",
+        "name": "Post-demo recap email",
+        "text": "Hi [first name],\n\nThanks for the conversation today ({date}). Here is a quick summary of what we covered:\n- Goal: [customer goal]\n- Current friction: [pain point]\n- What we showed: [key capability]\n- Next steps: [owner + action + date]\n\nLinks mentioned on the call: [recording / docs link].\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/map",
+        "name": "Mutual action plan skeleton",
+        "text": "Mutual Action Plan ([Company] x [Your Company])\nTarget go-live: [Date]\n\n1. [Date] - Technical / security review ([Owner])\n2. [Date] - Pilot / sandbox validation ([Owner])\n3. [Date] - Commercial and legal sign-off ([Owner])\n4. [Date] - Onboarding kickoff ([Owner])",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/sprice",
+        "name": "Pricing & ROI summary",
+        "text": "Hi [first name],\n\nAs discussed, pricing for [team size / tier] is [price] ([billing cadence]), which includes [included items]. Compared to [current cost or hours saved], teams typically break even within [timeframe].\n\nHappy to walk finance or procurement through the breakdown.\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/secpack",
+        "name": "Security & legal packet handoff",
+        "text": "Hi [first name],\n\nAttached / linked is our security and compliance packet for your review team:\n- Security overview: [URL]\n- Standard DPA: [URL]\n- Subprocessors list: [URL]\n\nSend over any custom questionnaire and we will turn it around within [SLA].\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/trial",
+        "name": "Pilot or trial kickoff",
+        "text": "Hi [first name],\n\nYour [duration]-day pilot workspace is ready: [link]. To make sure you get a clear yes or no quickly, I suggest testing these three workflows first:\n1. [Workflow 1]\n2. [Workflow 2]\n3. [Workflow 3]\n\nLet us check in on [date] to review results.\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/breakup",
+        "name": "Clean breakup note",
+        "text": "Hi [first name],\n\nI have not heard back, so I will assume [topic] is not a priority right now and stop crowding your inbox. If it comes back onto the roadmap later, reply here anytime.\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/owner",
+        "name": "Ask for right owner",
+        "text": "Hi [first name],\n\nIf [topic] sits with someone else on your team, could you point me to the right person so I do not keep bothering you?\n\nThanks,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/scase",
+        "name": "Relevant customer proof",
+        "text": "Hi [first name],\n\nThought this might be useful given what you mentioned about [pain point]: [Customer] ran into the same bottleneck and saw [measured outcome] after switching. Summary here: [link].\n\nBest,\n[Your name]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/crmlog",
+        "name": "CRM call log template",
+        "text": "Call Date: {date}\nAttendees: [Names]\nPain / Trigger: [What hurts today]\nDecision Process: [Stakeholders + steps]\nTimeline: [Target date]\nRisks: [Blockers]\nNext Step: [Action + owner + date]",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000013"
+      },
+      {
+        "keyword": "/sbook",
+        "name": "Scheduling link with time zone",
+        "text": "You can pick any open slot in your own time zone here: [calendar link]. If none of those line up, reply with two times that work for you and I will make one fit.",
+        "alfredUid": "1103C001-5A4B-4C8D-9E1F-000000000014"
+      }
+    ]
+  },
+  {
+    "slug": "developer-git-terminal",
+    "shortTitle": "Developers, Git & Terminal",
+    "category": "Engineering & Data",
+    "audience": "Software engineers, SREs, and Mac terminal power users",
+    "snippets": [
+      {
+        "keyword": "/gfeat",
+        "name": "Conventional feat commit",
+        "text": "git commit -m \"feat({cursor}): \"",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/gfix",
+        "name": "Conventional fix commit",
+        "text": "git commit -m \"fix({cursor}): \"",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/grebase",
+        "name": "Interactive rebase on main",
+        "text": "git fetch origin && git rebase -i origin/main",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/gundo",
+        "name": "Undo last commit keep changes",
+        "text": "git reset --soft HEAD~1",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/gclean",
+        "name": "Delete merged local branches",
+        "text": "git branch --merged main | grep -vE \"^(\\*|  main$|  master$)\" | xargs -r git branch -d",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/glog",
+        "name": "Compact Git graph log",
+        "text": "git log --oneline --graph --decorate -n 20",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/prdesc",
+        "name": "Pull request description template",
+        "text": "## Summary\n- {cursor}\n\n## Root Cause / Context\n- \n\n## Verification\n- [ ] Unit / integration tests pass\n- [ ] Type-check and lint clean\n- [ ] Verified locally or on staging",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/bugrep",
+        "name": "Bug report template",
+        "text": "**Environment:** macOS / commit [sha]\n**Expected:** \n**Actual:** \n**Steps to reproduce:**\n1. {cursor}\n2. \n**Logs / trace:**\n```\n\n```",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/curlpost",
+        "name": "cURL JSON POST command",
+        "text": "curl -sS -X POST \"{clipboard}\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"{cursor}\": \"\"}' | jq .",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/sshtun",
+        "name": "SSH local port forward",
+        "text": "ssh -N -L {cursor}5432:127.0.0.1:5432 user@host",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/dprune",
+        "name": "Docker disk cleanup",
+        "text": "docker system prune -af --volumes",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/portwho",
+        "name": "Find process listening on port",
+        "text": "lsof -nP -iTCP:{cursor}3000 -sTCP:LISTEN",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/incid",
+        "name": "Incident status update",
+        "text": "**Incident Update ({date})**\n- **Status:** Investigating / Mitigated / Resolved\n- **Impact:** {cursor}\n- **Current action:** \n- **Next update:** in 30 minutes",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000013"
+      },
+      {
+        "keyword": "/adr",
+        "name": "Architecture decision record (ADR)",
+        "text": "# ADR: {cursor}\nDate: {date}\nStatus: Proposed\n\n## Context\n\n## Decision\n\n## Alternatives Considered\n\n## Consequences",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000014"
+      },
+      {
+        "keyword": "/crnit",
+        "name": "Code review nitpick prefix",
+        "text": "nit (non-blocking): {cursor}",
+        "alfredUid": "1104D001-5A4B-4C8D-9E1F-000000000015"
+      }
+    ]
+  },
+  {
+    "slug": "sql-data-analytics",
+    "shortTitle": "SQL & Data Analytics",
+    "category": "Engineering & Data",
+    "audience": "Data analysts, analytics engineers, and backend developers on Mac",
+    "snippets": [
+      {
+        "keyword": "/sqldedup",
+        "name": "Dedupe latest row per key",
+        "text": "WITH ranked AS (\n  SELECT *,\n    ROW_NUMBER() OVER (PARTITION BY {cursor}user_id ORDER BY updated_at DESC) AS rn\n  FROM table_name\n)\nSELECT * FROM ranked WHERE rn = 1;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/sqldaily",
+        "name": "Daily count rollup (last 30 days)",
+        "text": "SELECT\n  DATE_TRUNC('day', created_at)::date AS day,\n  COUNT(*) AS rows,\n  COUNT(DISTINCT user_id) AS unique_users\nFROM {cursor}events\nWHERE created_at >= NOW() - INTERVAL '30 days'\nGROUP BY 1\nORDER BY 1 DESC;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/sqlroll",
+        "name": "7-day rolling average",
+        "text": "SELECT\n  day,\n  metric,\n  ROUND(AVG(metric) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS rolling_7d\nFROM {cursor}daily_metrics\nORDER BY day DESC;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/sqlwow",
+        "name": "Week-over-week growth",
+        "text": "WITH weekly AS (\n  SELECT DATE_TRUNC('week', created_at)::date AS wk, COUNT(*) AS n\n  FROM {cursor}events\n  GROUP BY 1\n)\nSELECT\n  wk,\n  n,\n  LAG(n) OVER (ORDER BY wk) AS prev_wk,\n  ROUND(100.0 * (n - LAG(n) OVER (ORDER BY wk)) / NULLIF(LAG(n) OVER (ORDER BY wk), 0), 1) AS wow_pct\nFROM weekly\nORDER BY wk DESC;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/sqlpct",
+        "name": "Safe division percentage",
+        "text": "ROUND(100.0 * {cursor}numerator / NULLIF(denominator, 0), 2)",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/sqlfunnel",
+        "name": "Funnel step conversion",
+        "text": "SELECT\n  COUNT(DISTINCT CASE WHEN event = 'visit' THEN user_id END) AS step1_visit,\n  COUNT(DISTINCT CASE WHEN event = 'signup' THEN user_id END) AS step2_signup,\n  COUNT(DISTINCT CASE WHEN event = 'paid' THEN user_id END) AS step3_paid\nFROM {cursor}analytics_events\nWHERE created_at >= NOW() - INTERVAL '30 days';",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/sqlexp",
+        "name": "EXPLAIN ANALYZE with buffers",
+        "text": "EXPLAIN (ANALYZE, BUFFERS, VERBOSE)\n{cursor}",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/sqlsize",
+        "name": "Postgres largest tables",
+        "text": "SELECT\n  relname AS table_name,\n  pg_size_pretty(pg_total_relation_size(relid)) AS total_size,\n  n_live_tup AS est_rows\nFROM pg_stat_user_tables\nORDER BY pg_total_relation_size(relid) DESC\nLIMIT 20;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/sqlaudit",
+        "name": "Null and duplicate column audit",
+        "text": "SELECT\n  COUNT(*) AS total_rows,\n  COUNT({cursor}col) AS non_null,\n  COUNT(*) - COUNT(col) AS nulls,\n  COUNT(DISTINCT col) AS distinct_vals\nFROM table_name;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/sqllocks",
+        "name": "Postgres active queries and locks",
+        "text": "SELECT pid, state, NOW() - query_start AS duration, wait_event_type, LEFT(query, 120) AS query\nFROM pg_stat_activity\nWHERE state <> 'idle'\nORDER BY duration DESC;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/sqlspine",
+        "name": "Generate daily date spine",
+        "text": "SELECT d::date AS day\nFROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') AS d",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/sqlcohort",
+        "name": "Cohort retention skeleton",
+        "text": "WITH cohort AS (\n  SELECT user_id, DATE_TRUNC('week', MIN(created_at))::date AS cohort_wk\n  FROM {cursor}events GROUP BY 1\n)\nSELECT\n  c.cohort_wk,\n  ((DATE_TRUNC('week', e.created_at)::date - c.cohort_wk) / 7) AS wk_num,\n  COUNT(DISTINCT e.user_id) AS active_users\nFROM cohort c\nJOIN events e USING (user_id)\nGROUP BY 1, 2\nORDER BY 1 DESC, 2;",
+        "alfredUid": "1105E001-5A4B-4C8D-9E1F-000000000012"
+      }
+    ]
+  },
+  {
+    "slug": "clinicians-soap-notes",
+    "shortTitle": "Clinicians & Therapists (SOAP / DAP)",
+    "category": "Clinical & Legal",
+    "audience": "Private-practice therapists, psychologists, nurse practitioners, and telehealth clinicians on Mac",
+    "snippets": [
+      {
+        "keyword": "/soap",
+        "name": "SOAP progress note shell",
+        "text": "Date of Service: {date} | Modality: [in-person or telehealth] | Duration: [minutes] min\n\nSubjective:\n- Interval history and client report: [interval update]\n\nObjective:\n- Observations, presentation, or vitals: [clinical observations]\n\nAssessment:\n- Clinical impression and response to care: [clinical assessment]\n\nPlan:\n- Interventions, between-session practice, and follow-up: [next steps and return interval]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/dap",
+        "name": "DAP therapy note shell",
+        "text": "Session Date: {date} | Modality: [in-person or telehealth] | Length: [minutes] min | Code: [CPT code]\n\nData:\n- Client statements and session themes: [reported updates]\n- Clinician observations and interventions used: [interventions and observations]\n\nAssessment:\n- Clinical formulation and progress toward treatment goals: [progress assessment]\n\nPlan:\n- Focus for next visit and home practice: [next session plan]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/birp",
+        "name": "BIRP behavioral progress note shell",
+        "text": "Date: {date} | Length: [minutes] min | Modality: [in-person or telehealth]\n\nBehavior:\n- Presenting behaviors, mood, and reported updates: [client presentation]\n\nIntervention:\n- Therapeutic techniques applied: [interventions used]\n\nResponse:\n- Client engagement and reaction during session: [client response]\n\nPlan:\n- Action items and next appointment: [follow-up plan]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/girp",
+        "name": "GIRP goal-oriented note shell",
+        "text": "Date: {date} | Length: [minutes] min\n\nGoals Addressed:\n- Active treatment plan goal: [treatment goal]\n\nIntervention:\n- Clinical methods used in session: [interventions used]\n\nResponse:\n- Observed progress and client feedback: [client response]\n\nPlan:\n- Continued focus and next visit date: [plan and next visit]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/mse",
+        "name": "Mental Status Exam (MSE) shell",
+        "text": "Mental Status Exam ({date}):\n- Appearance and grooming: [appearance observation]\n- Behavior and psychomotor activity: [behavior observation]\n- Speech: [rate, volume, and tone]\n- Mood (client-reported): [reported mood]\n- Affect (clinician-observed): [range and congruence]\n- Thought process and content: [thought process and content]\n- Perception: [perceptual findings]\n- Orientation, attention, and memory: [cognitive findings]\n- Insight and judgment: [insight and judgment]\n- Safety screening: [SI, HI, and self-harm findings]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/telechk",
+        "name": "Telehealth verification and consent log",
+        "text": "Telehealth Session Log ({date}, {time}):\n- Platform and format: [audio-video platform]\n- Client identity verification: [verification status]\n- Client physical location at session start: [city and state]\n- Emergency contact and local crisis plan confirmation: [confirmation status]\n- Verbal consent to telehealth and private setting: [consent status]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/intake",
+        "name": "Diagnostic and biopsychosocial intake shell",
+        "text": "Initial Intake Summary ({date}) | Clinician: [clinician name]\n\nPresenting Concern:\n- [chief concern and onset]\n\nHistory of Present Symptoms:\n- [duration, frequency, and functional impact]\n\nPrior Treatment and Medications:\n- [prior care and current medications]\n\nMedical, Family, and Psychosocial History:\n- [relevant history and support system]\n\nSafety and Risk Screening:\n- [risk screening findings]\n\nInitial Formulation and Treatment Goals:\n- [working formulation, goals, and recommended frequency]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/riskchk",
+        "name": "Safety and risk screening shell",
+        "text": "Risk and Safety Screening ({date}):\n- Suicidal ideation, intent, or plan: [state client report and details]\n- Self-harm urges or recent behavior: [state client report]\n- Harm to others / homicidal ideation: [state client report]\n- Protective factors identified: [protective factors]\n- Safety plan and crisis resources reviewed: [actions taken and resources confirmed]\n- Clinical risk level and follow-up plan: [level and next check-in]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/txrev",
+        "name": "Treatment plan review shell",
+        "text": "Treatment Plan Review ({date}) | Clinician: [clinician name]\n- Goal 1 and measurable objective: [goal 1 and status]\n- Goal 2 and measurable objective: [goal 2 and status]\n- Client input and barriers noted: [client feedback]\n- Plan adjustments and target next review: [updated plan and next review date]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/outcome",
+        "name": "Outcome measure check-in (PHQ-9 / GAD-7)",
+        "text": "Outcome Measures ({date}):\n- Instrument and score: [measure name and score] (prior score: [prior score on date])\n- Functional change discussed with client: [key symptom or daily-functioning shifts]\n- Impact on treatment plan: [continue or adjust focus]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/avs",
+        "name": "Patient after-visit summary and home practice",
+        "text": "After-Visit Summary ({date}) - [practice name]\n\nKey takeaways from today's session:\n- [main focus]\n\nBetween-session practice:\n- [skill or exercise to practice]\n\nNext appointment: [next date and time]\nQuestions or scheduling changes: [portal link] or [office contact]\n\n[clinician name]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/medfu",
+        "name": "Medication follow-up and side-effect check",
+        "text": "Medication Follow-Up ({date}) | Provider: [clinician name]\n- Current regimen and adherence: [medication status and adherence]\n- Symptom response since last visit: [reported response]\n- Side effects or tolerability concerns: [side effects reported]\n- Vitals, labs, or screening reviewed: [vitals or labs]\n- Plan (continue, adjust, or taper) and education discussed: [plan and return precautions]\n- Follow-up interval: [next visit window]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/carecoord",
+        "name": "Care coordination and referral log",
+        "text": "Care Coordination Log ({date}):\n- Signed Release of Information (ROI) on file: [yes and date signed]\n- Contacted: [provider name, role, and clinic]\n- Purpose of contact: [coordination focus]\n- Summary of discussion and recommendations: [summary]\n- Follow-up required: [owner and next step]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000013"
+      },
+      {
+        "keyword": "/newclient",
+        "name": "New client intake forms and portal link",
+        "text": "Welcome to [practice name].\n\nYour first session is scheduled for [date and time] ([in-person or telehealth]).\nBefore we meet, please complete your intake forms and review our [cancellation window] cancellation policy in the client portal:\n[portal link]\n\nPlease send clinical questions through the portal rather than regular email. For scheduling help, reach us at [office contact].\n\n[clinician name]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000014"
+      },
+      {
+        "keyword": "/latemsg",
+        "name": "Late cancellation and rescheduling reminder",
+        "text": "Hi [first name],\n\nI received your note about moving our [date and time] session. Per our intake agreement at [practice name], changes within [cancellation window] incur the late-cancellation fee.\n\nOpen times to reschedule are available in the portal here: [portal link]\nReply or reach [office contact] if you need a hand picking a slot.\n\n[clinician name]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000015"
+      },
+      {
+        "keyword": "/noshow",
+        "name": "Missed appointment / no-show chart note",
+        "text": "Missed Appointment Documentation ({date}):\n- Scheduled visit: [scheduled time] ([in-person or telehealth])\n- Wait time and outreach attempt: [outreach time and channel]\n- Policy applied: [per signed intake agreement]\n- Next outreach or rescheduled visit: [follow-up status]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000016"
+      },
+      {
+        "keyword": "/mednec",
+        "name": "Medical necessity documentation shell",
+        "text": "Medical Necessity Rationale ({date}):\n- Functional impairment addressed: [specific functional domains impacted]\n- Why current level of care is indicated: [clinical rationale]\n- Evidence-based modality and progress indicators: [modality and measurable indicators]\n- Criteria for step-down or discharge: [measurable criteria]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000017"
+      },
+      {
+        "keyword": "/priorauth",
+        "name": "Prior authorization / continuation summary",
+        "text": "Continuation of Care Summary ({date}) | Clinician: [clinician name]\n- Start of care and visits completed: [start date and count]\n- Requested sessions and frequency: [requested count and cadence]\n- Summary of progress to date: [measurable progress]\n- Remaining treatment goals and estimated timeline: [remaining goals and target date]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000018"
+      },
+      {
+        "keyword": "/superv",
+        "name": "Clinical supervision or consultation note",
+        "text": "Supervision / Consultation Note ({date}) | Participant: [supervisor or consultant] | Duration: [minutes] min\n- Clinical themes and formulation reviewed: [themes discussed]\n- Risk, legal, or ethical considerations: [considerations reviewed]\n- Action items before next supervision: [action items]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000019"
+      },
+      {
+        "keyword": "/disch",
+        "name": "Discharge and aftercare summary shell",
+        "text": "Discharge Summary ({date}) | Clinician: [clinician name] ([practice name])\n- Episode of care: [start date] to {date}\n- Reason for discharge: [goals met, transfer, or client request]\n- Summary of treatment and progress: [clinical summary]\n- Aftercare plan, referrals, and crisis resources provided: [aftercare and referrals]\n- Follow-up or re-entry instructions: [re-entry details]",
+        "alfredUid": "1106F001-5A4B-4C8D-9E1F-000000000020"
+      }
+    ]
+  },
+  {
+    "slug": "ai-prompts-claude-chatgpt",
+    "shortTitle": "AI Prompts & Code Review",
+    "category": "Engineering & Data",
+    "audience": "Developers, founders, and knowledge workers using Claude, ChatGPT, Cursor, and browser AI tools on Mac",
+    "snippets": [
+      {
+        "keyword": "/review",
+        "name": "Strict code review prompt",
+        "text": "Review the code below for real bugs, race conditions, security flaws, edge cases, and regressions. Skip style nitpicks; list only concrete defects with file/line context and the exact fix:\n\n```\n{clipboard}\n```{cursor}",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/bugfix",
+        "name": "Root-cause bug diagnosis",
+        "text": "Trace the root cause of this failure (do not propose a band-aid or try/catch mask). Explain why it fails, what invariant broke, and give the minimal structural fix:\n\nError / logs:\n```\n{clipboard}\n```\nContext: {cursor}",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/refactor",
+        "name": "Behavior-preserving refactor",
+        "text": "Refactor the code below to simplify control flow, eliminate duplication, and keep strict type safety without changing external behavior or public signatures:\n\n```\n{clipboard}\n```",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/tests",
+        "name": "High-signal unit test generator",
+        "text": "Write focused unit tests for the code below covering the happy path, boundary inputs, error handling, and regression edge cases. Avoid brittle implementation mocks:\n\n```\n{clipboard}\n```",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/sqlopt",
+        "name": "Postgres / SQL query optimization",
+        "text": "Analyze this SQL query for full table scans, N+1 patterns, lock contention, and missing composite indexes. Provide the optimized query and exact CREATE INDEX statements:\n\n```sql\n{clipboard}\n```",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/summarize",
+        "name": "Executive summary without fluff",
+        "text": "Summarize the text below into: (1) core outcome in one sentence, (2) key facts and numbers, and (3) open decisions or action items. Keep it crisp with zero filler:\n\n{clipboard}",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/rewrite",
+        "name": "Tighten prose to plain English",
+        "text": "Rewrite the draft below so it is direct, clear, and natural. Cut jargon, hedging, and filler sentences while keeping every concrete fact:\n\n{clipboard}",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/prd",
+        "name": "One-page feature spec / PRD",
+        "text": "Draft a concise 1-page engineering spec for: {cursor}\n\nInclude:\n1. Problem & user evidence\n2. Non-goals\n3. User flow & edge cases\n4. Data model / API changes\n5. Success metric",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/threatmodel",
+        "name": "Security threat model check",
+        "text": "Run a security review on this design or endpoint: check authentication, authorization/IDOR, input validation, rate limiting, secret exposure, and injection vectors:\n\n{clipboard}",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/regex",
+        "name": "Build and explain regex",
+        "text": "Write a clean, non-catastrophic regular expression for: {cursor}\n\nShow matching examples, rejected edge cases, and a brief token-by-token breakdown.",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/commitmsg",
+        "name": "Conventional commit message from diff",
+        "text": "Write a concise git commit subject (imperative, <=72 chars) and short body explaining WHY this change was made from the diff below:\n\n```diff\n{clipboard}\n```",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/explain",
+        "name": "Explain unfamiliar codebase module",
+        "text": "Explain how this code works: its inputs, state transitions, external side effects, and any non-obvious invariants a maintainer must preserve:\n\n```\n{clipboard}\n```",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/jsonschema",
+        "name": "Strict JSON Schema output contract",
+        "text": "Return ONLY valid JSON matching a strict JSON Schema for: {cursor}\n\nInclude required fields, explicit types, `additionalProperties: false`, and one valid example payload.",
+        "alfredUid": "1115P001-5A4B-4C8D-9E1F-000000000013"
+      }
+    ]
+  },
+  {
+    "slug": "devops-kubernetes-docker",
+    "shortTitle": "DevOps, K8s & Docker",
+    "category": "Engineering & Data",
+    "audience": "SREs, platform engineers, backend developers, and Linux sysadmins on Mac",
+    "snippets": [
+      {
+        "keyword": "/kpods",
+        "name": "Kubernetes pods sorted by restarts",
+        "text": "kubectl get pods -n {cursor}default -o wide --sort-by='.status.containerStatuses[0].restartCount'",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000001"
+      },
+      {
+        "keyword": "/klogs",
+        "name": "Tail Kubernetes pod logs with timestamps",
+        "text": "kubectl logs -f --tail=200 --timestamps -n [namespace] {cursor}",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000002"
+      },
+      {
+        "keyword": "/kexec",
+        "name": "Interactive shell inside Kubernetes pod",
+        "text": "kubectl exec -it -n [namespace] {cursor} -- /bin/sh",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000003"
+      },
+      {
+        "keyword": "/dclean",
+        "name": "Prune stopped Docker containers and dangling images",
+        "text": "docker container prune -f && docker image prune -f && docker system df",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000004"
+      },
+      {
+        "keyword": "/dcomp",
+        "name": "Rebuild and tail Docker Compose stack",
+        "text": "docker compose up -d --build {cursor} && docker compose logs -f --tail=100",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000005"
+      },
+      {
+        "keyword": "/sshfwd",
+        "name": "SSH local port-forward tunnel",
+        "text": "ssh -N -L {cursor}5432:127.0.0.1:5432 [user]@[bastion-host]",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000006"
+      },
+      {
+        "keyword": "/ports",
+        "name": "Find process listening on macOS port",
+        "text": "lsof -nP -iTCP:{cursor}3000 -sTCP:LISTEN",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000007"
+      },
+      {
+        "keyword": "/tfplan",
+        "name": "Terraform plan out to review file",
+        "text": "terraform fmt -check && terraform validate && terraform plan -out=tfplan.binary",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000008"
+      },
+      {
+        "keyword": "/awswho",
+        "name": "Verify active AWS CLI identity",
+        "text": "aws sts get-caller-identity --output table",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000009"
+      },
+      {
+        "keyword": "/sslcheck",
+        "name": "Inspect live TLS certificate expiry",
+        "text": "echo | openssl s_client -servername {cursor}example.com -connect example.com:443 2>/dev/null | openssl x509 -noout -subject -issuer -dates",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000010"
+      },
+      {
+        "keyword": "/curljson",
+        "name": "cURL JSON POST with timing summary",
+        "text": "curl -sS -w '\\nHTTP %{http_code} in %{time_total}s\\n' -X POST '{cursor}' -H 'Content-Type: application/json' -d '{}'",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000011"
+      },
+      {
+        "keyword": "/journal",
+        "name": "Tail systemd service errors over SSH",
+        "text": "journalctl -u {cursor}[service] -n 200 -f --no-pager",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000012"
+      },
+      {
+        "keyword": "/ghpr",
+        "name": "Check GitHub PR checks via gh CLI",
+        "text": "gh pr checks --watch",
+        "alfredUid": "1116Q001-5A4B-4C8D-9E1F-000000000013"
+      }
+    ]
+  }
+]
+
+PACK_ALIASES = {
+    "support": "customer-support-macros",
+    "clinical": "clinicians-soap-notes",
+    "soap": "clinicians-soap-notes",
+    "recruiting": "technical-recruiter",
+    "recruiter": "technical-recruiter",
+    "devtools": "developer-git-terminal",
+    "git": "developer-git-terminal",
+    "cli": "developer-git-terminal",
+    "sql": "sql-data-analytics",
+    "devops": "devops-kubernetes-docker",
+    "k8s": "devops-kubernetes-docker",
+    "ai": "ai-prompts-claude-chatgpt",
+    "prompts": "ai-prompts-claude-chatgpt",
+    "sales": "sales-sdr",
+    "sdr": "sales-sdr",
+}
+
+KEYWORD_KEYS = ("keyword", "trigger", "abbreviation", "abbrev", "shortcut", "autotext")
+NAME_KEYS = ("name", "title", "label", "description")
+TEXT_KEYS = ("text", "body", "content", "snippet", "replacement", "expansion", "plain", "plaintext", "phrase", "value")
+
+
+def convert_te_placeholders(text: str) -> tuple[str, int]:
+    """Translate common TextExpander macros into Slashtype/Raycast/Alfred placeholders."""
+    count = 0
+    replacements = [
+        (r"%clipboard", "{clipboard}"),
+        (r"%\|", "{cursor}"),
+        (r"%Y-%m-%d", "{date}"),
+        (r"%B %e, %Y", "{date}"),
+        (r"%m/%d/%Y", "{date}"),
+        (r"%H:%M", "{time}"),
+        (r"%I:%M %p", "{time}"),
+        (r"%A", "{day}"),
+    ]
+    out = text
+    for pattern, repl in replacements:
+        out, n = re.subn(pattern, repl, out)
+        count += n
+    return out, count
+
+
+def convert_espanso_placeholders(text: str, var_map: dict[str, str] | None = None) -> tuple[str, int]:
+    """Translate Espanso cursor ($|$) and common date/clipboard variables."""
+    count = 0
+    out = text
+    out, n = re.subn(r"\$\|\$", "{cursor}", out)
+    count += n
+    if var_map:
+        for vname, vkind in var_map.items():
+            repl = None
+            if vkind == "clipboard":
+                repl = "{clipboard}"
+            elif vkind == "date":
+                repl = "{date}"
+            elif vkind.startswith("echo:"):
+                repl = vkind[5:]
+            if repl is not None:
+                out, n = re.subn(r"\{\{\s*" + re.escape(vname) + r"\s*\}\}", repl, out)
+                count += n
+    out, n = re.subn(r"\{\{\s*clipboard\s*\}\}", "{clipboard}", out)
+    count += n
+    return out, count
+
+
+def count_blanks(text: str) -> int:
+    """Count Slashtype Tab-selectable [blank] fields."""
+    return len(re.findall(r"\[[^\[\]\r\n]{1,60}\]", text))
+
+
+def parse_json_bytes(raw: bytes) -> tuple[str, list[dict[str, str]]]:
+    data = json.loads(raw.decode("utf-8-sig"))
+    items = data if isinstance(data, list) else data.get("snippets") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValueError("JSON must be an array of snippets or an object with a 'snippets' array.")
+    rows: list[dict[str, str]] = []
+    is_raycast = True
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        lower = {k.lower().strip(): v for k, v in item.items()}
+        kw = next((str(lower[k]).strip() for k in KEYWORD_KEYS if k in lower and lower[k] is not None), "")
+        txt = next((str(lower[k]) for k in TEXT_KEYS if k in lower and lower[k] is not None), "")
+        name = next((str(lower[k]).strip() for k in NAME_KEYS if k in lower and lower[k] is not None), "")
+        if "name" not in item or "text" not in item:
+            is_raycast = False
+        rows.append({"keyword": kw, "name": name or kw, "text": txt})
+    return ("raycast" if is_raycast and rows else "json", rows)
+
+
+def parse_csv_bytes(raw: bytes) -> tuple[str, list[dict[str, str]], int]:
+    text = raw.decode("utf-8-sig")
+    first_line = text.splitlines()[0] if text.splitlines() else ""
+    delim = max((",", "\t", ";"), key=lambda d: first_line.count(d))
+    reader = csv.reader(io.StringIO(text), delimiter=delim)
+    all_rows = [r for r in reader if any(cell.strip() for cell in r)]
+    if not all_rows:
+        return ("csv", [], 0)
+
+    header = [h.strip().lower() for h in all_rows[0]]
+    known = set(KEYWORD_KEYS) | set(NAME_KEYS) | set(TEXT_KEYS)
+    has_header = any(h in known for h in header)
+    filled = 0
+    rows: list[dict[str, str]] = []
+
+    if has_header:
+        is_te = "abbreviation" in header
+        kw_idx = next((i for i, h in enumerate(header) if h in KEYWORD_KEYS), None)
+        txt_idx = next((i for i, h in enumerate(header) if h in TEXT_KEYS), None)
+        name_idx = next((i for i, h in enumerate(header) if h in NAME_KEYS), None)
+        if txt_idx is None:
+            raise ValueError("CSV header found, but no snippet/text column detected.")
+        for cells in all_rows[1:]:
+            kw = cells[kw_idx].strip() if kw_idx is not None and kw_idx < len(cells) else ""
+            txt = cells[txt_idx] if txt_idx < len(cells) else ""
+            name = cells[name_idx].strip() if name_idx is not None and name_idx < len(cells) else ""
+            if is_te:
+                txt, n = convert_te_placeholders(txt)
+                filled += n
+            rows.append({"keyword": kw, "name": name or kw, "text": txt})
+        return ("textexpander" if is_te else "csv", rows, filled)
+
+    # Headerless CSV (TextExpander Mac / aText): detect which of col 0 or col 1 looks like keywords
+    c0_kw = sum(1 for r in all_rows if len(r) >= 2 and r[0].strip() and not re.search(r"\s", r[0].strip()))
+    c1_kw = sum(1 for r in all_rows if len(r) >= 2 and r[1].strip() and not re.search(r"\s", r[1].strip()))
+    kw_col, txt_col = (0, 1) if c0_kw >= c1_kw else (1, 0)
+    for cells in all_rows:
+        if len(cells) < 2:
+            continue
+        kw = cells[kw_col].strip()
+        txt, n = convert_te_placeholders(cells[txt_col])
+        filled += n
+        name = cells[2].strip() if len(cells) >= 3 else ""
+        rows.append({"keyword": kw, "name": name or kw, "text": txt})
+    return ("atext", rows, filled)
+
+
+def parse_alfred_bytes(raw: bytes) -> tuple[str, list[dict[str, str]]]:
+    rows: list[dict[str, str]] = []
+    prefix = ""
+    suffix = ""
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        if "info.plist" in zf.namelist():
+            try:
+                info = plistlib.loads(zf.read("info.plist"))
+                prefix = str(info.get("snippetkeywordprefix", "") or "")
+                suffix = str(info.get("snippetkeywordsuffix", "") or "")
+            except Exception:
+                pass
+        for name in sorted(zf.namelist()):
+            if not name.lower().endswith(".json"):
+                continue
+            try:
+                obj = json.loads(zf.read(name).decode("utf-8-sig"))
+            except Exception:
+                continue
+            inner = obj.get("alfredsnippet") if isinstance(obj, dict) else None
+            if not isinstance(inner, dict):
+                continue
+            kw_raw = str(inner.get("keyword", "") or "").strip()
+            kw = f"{prefix}{kw_raw}{suffix}" if kw_raw else ""
+            txt = str(inner.get("snippet", "") or "")
+            label = str(inner.get("name", "") or "").strip() or kw
+            rows.append({"keyword": kw, "name": label, "text": txt})
+    return ("alfred", rows)
+
+
+def parse_plist_bytes(raw: bytes) -> tuple[str, list[dict[str, str]], int]:
+    obj = plistlib.loads(raw)
+    filled = 0
+    rows: list[dict[str, str]] = []
+    # macOS Text Substitutions.plist -> list of {shortcut, phrase}
+    if isinstance(obj, list):
+        for item in obj:
+            if not isinstance(item, dict):
+                continue
+            kw = str(item.get("shortcut", "") or "").strip()
+            txt = str(item.get("phrase", "") or "")
+            rows.append({"keyword": kw, "name": kw, "text": txt})
+        return ("macos", rows, 0)
+    # TextExpander .textexpander XML plist -> dict with snippetsTE2 list
+    if isinstance(obj, dict):
+        snippets = obj.get("snippetsTE2") or obj.get("snippets") or []
+        for item in snippets:
+            if not isinstance(item, dict):
+                continue
+            stype = item.get("snippetType", 0)
+            if stype in (2, 3, 4):  # AppleScript / Shell / JS
+                continue
+            kw = str(item.get("abbreviation", "") or "").strip()
+            txt = str(item.get("plainText", "") or "")
+            txt, n = convert_te_placeholders(txt)
+            filled += n
+            label = str(item.get("label", "") or "").strip() or kw
+            rows.append({"keyword": kw, "name": label, "text": txt})
+        return ("textexpander", rows, filled)
+    raise ValueError("Unrecognized plist structure.")
+
+
+def _unquote_yaml(val: str) -> str:
+    v = val.strip()
+    if len(v) >= 2 and v[0] == '"' and v[-1] == '"':
+        try:
+            return json.loads(v)
+        except Exception:
+            return v[1:-1]
+    if len(v) >= 2 and v[0] == "'" and v[-1] == "'":
+        return v[1:-1].replace("''", "'")
+    return v
+
+
+def parse_espanso_yaml(raw: bytes) -> tuple[str, list[dict[str, str]], int]:
+    """Zero-dependency parser for Espanso match/*.yml files (supports triggers, block scalars | and >, labels, vars)."""
+    lines = raw.decode("utf-8-sig").splitlines()
+    rows: list[dict[str, str]] = []
+    filled = 0
+    in_matches = False
+    matches: list[dict[str, Any]] = []
+    cur: dict[str, Any] | None = None
+    cur_indent = 0
+    i = 0
+
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            i += 1
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if re.match(r"^matches\s*:", stripped):
+            in_matches = True
+            i += 1
+            continue
+        if in_matches and indent == 0 and not stripped.startswith("-"):
+            in_matches = False
+            i += 1
+            continue
+        if not in_matches:
+            i += 1
+            continue
+
+        m_item = re.match(r"^(\s*)-\s+(.*)$", line)
+        if m_item and (cur is None or len(m_item.group(1)) <= cur_indent):
+            if cur is not None:
+                matches.append(cur)
+            cur = {"triggers": [], "replace": "", "label": "", "vars": {}}
+            cur_indent = len(m_item.group(1))
+            rest = m_item.group(2).strip()
+            kv = re.match(r"^([a-zA-Z0-9_]+)\s*:\s*(.*)$", rest)
+            if kv:
+                key, val = kv.group(1), kv.group(2).strip()
+                if key == "trigger":
+                    cur["triggers"].append(_unquote_yaml(val))
+                elif key == "label":
+                    cur["label"] = _unquote_yaml(val)
+                elif key == "replace":
+                    if val in ("|", "|-", "|+", ">", ">-"):
+                        block_lines = []
+                        i += 1
+                        block_indent = None
+                        while i < len(lines):
+                            bl = lines[i]
+                            if not bl.strip():
+                                block_lines.append("")
+                                i += 1
+                                continue
+                            bi = len(bl) - len(bl.lstrip(" "))
+                            if bi <= cur_indent + 1:
+                                break
+                            if block_indent is None:
+                                block_indent = bi
+                            block_lines.append(bl[block_indent:] if len(bl) >= block_indent else bl.lstrip())
+                            i += 1
+                        cur["replace"] = ("\n" if val.startswith("|") else " ").join(block_lines).rstrip("\n")
+                        continue
+                    cur["replace"] = _unquote_yaml(val)
+            i += 1
+            continue
+
+        if cur is not None:
+            kv = re.match(r"^([a-zA-Z0-9_]+)\s*:\s*(.*)$", stripped)
+            if kv:
+                key, val = kv.group(1), kv.group(2).strip()
+                if key == "trigger":
+                    cur["triggers"].append(_unquote_yaml(val))
+                elif key == "triggers":
+                    if val.startswith("[") and val.endswith("]"):
+                        for part in val[1:-1].split(","):
+                            p = _unquote_yaml(part)
+                            if p:
+                                cur["triggers"].append(p)
+                    else:
+                        i += 1
+                        while i < len(lines) and lines[i].strip().startswith("-"):
+                            cur["triggers"].append(_unquote_yaml(lines[i].strip()[1:].strip()))
+                            i += 1
+                        continue
+                elif key == "label":
+                    cur["label"] = _unquote_yaml(val)
+                elif key == "replace":
+                    if val in ("|", "|-", "|+", ">", ">-"):
+                        block_lines = []
+                        i += 1
+                        block_indent = None
+                        while i < len(lines):
+                            bl = lines[i]
+                            if not bl.strip():
+                                block_lines.append("")
+                                i += 1
+                                continue
+                            bi = len(bl) - len(bl.lstrip(" "))
+                            if bi <= indent:
+                                break
+                            if block_indent is None:
+                                block_indent = bi
+                            block_lines.append(bl[block_indent:] if len(bl) >= block_indent else bl.lstrip())
+                            i += 1
+                        cur["replace"] = ("\n" if val.startswith("|") else " ").join(block_lines).rstrip("\n")
+                        continue
+                    cur["replace"] = _unquote_yaml(val)
+        i += 1
+
+    if cur is not None:
+        matches.append(cur)
+
+    for m in matches:
+        txt, n = convert_espanso_placeholders(m["replace"], m.get("vars"))
+        filled += n
+        for trig in m["triggers"]:
+            rows.append({"keyword": trig, "name": m["label"] or trig, "text": txt})
+    return ("espanso", rows, filled)
+
+
+def detect_and_parse(file_name: str, raw: bytes, forced_from: str | None = None) -> dict[str, Any]:
+    lower = file_name.lower()
+    filled = 0
+    if forced_from == "alfred" or lower.endswith(".alfredsnippets") or (len(raw) >= 4 and raw[:4] == b"PK\x03\x04"):
+        source, raw_rows = parse_alfred_bytes(raw)
+    elif forced_from in ("macos", "textexpander-plist") or raw.lstrip().startswith((b"<?xml", b"<plist", b"bplist")) or ((lower.endswith(".plist") or lower.endswith(".textexpander")) and forced_from != "csv" and b"<plist" in raw[:512]):
+        source, raw_rows, filled = parse_plist_bytes(raw)
+    elif forced_from == "espanso" or lower.endswith(".yml") or lower.endswith(".yaml") or (not forced_from and re.search(rb"(?m)^matches\s*:", raw)):
+        source, raw_rows, filled = parse_espanso_yaml(raw)
+    elif forced_from in ("raycast", "slashtype", "json") or lower.endswith(".json") or raw.lstrip().startswith((b"[", b"{")):
+        source, raw_rows = parse_json_bytes(raw)
+    else:
+        source, raw_rows, filled = parse_csv_bytes(raw)
+
+    seen: set[str] = set()
+    clean: list[dict[str, str]] = []
+    no_kw = 0
+    dups = 0
+    invalid = 0
+    blanks = 0
+
+    for row in raw_rows:
+        kw = row["keyword"].strip()
+        txt = row["text"]
+        name = (row.get("name") or kw).strip()
+        if not kw:
+            no_kw += 1
+            continue
+        if re.search(r"\s", kw) or not txt.strip():
+            invalid += 1
+            continue
+        if kw in seen:
+            dups += 1
+            continue
+        seen.add(kw)
+        blanks += count_blanks(txt)
+        clean.append({"keyword": kw, "name": name, "text": txt})
+
+    return {
+        "source": source,
+        "rows": clean,
+        "found": len(raw_rows),
+        "no_keyword": no_kw,
+        "duplicates": dups,
+        "invalid": invalid,
+        "placeholders_converted": filled,
+        "tab_blanks": blanks,
+    }
+
+
+def apply_slash(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    out = []
+    for r in rows:
+        kw = r["keyword"]
+        if kw and not kw.startswith(("/", ";", ":", "!", "@")):
+            kw = "/" + kw
+        out.append({**r, "keyword": kw})
+    return out
+
+
+def xml_escape(val: str) -> str:
+    return (
+        val.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;")
+    )
+
+
+def yaml_quote_block(text: str, indent: int = 6) -> str:
+    if "\n" in text:
+        pad = " " * indent
+        lines = "\n".join((pad + ln) if ln else "" for ln in text.splitlines())
+        return "|-\n" + lines
+    return json.dumps(text, ensure_ascii=False)
+
+
+def export_rows(fmt: str, rows: list[dict[str, str]], base_name: str = "slashtype-snippets") -> tuple[str, bytes]:
+    safe = re.sub(r"[^a-zA-Z0-9._-]+", "-", base_name).strip("-") or "slashtype-snippets"
+    if fmt in ("raycast", "slashtype"):
+        payload = [{"name": r["name"] or r["keyword"], "keyword": r["keyword"], "text": r["text"]} for r in rows]
+        return (f"{safe}.json", (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+
+    if fmt == "espanso":
+        out_lines = ["matches:"]
+        for r in rows:
+            out_lines.append(f"  - trigger: {json.dumps(r['keyword'], ensure_ascii=False)}")
+            out_lines.append(f"    replace: {yaml_quote_block(r['text'], 6)}")
+            if r["name"] and r["name"] != r["keyword"]:
+                out_lines.append(f"    label: {json.dumps(r['name'], ensure_ascii=False)}")
+        return (f"{safe}.yml", ("\n".join(out_lines) + "\n").encode("utf-8"))
+
+    if fmt == "textexpander":
+        buf = io.StringIO()
+        w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+        w.writerow(["abbreviation", "snippet", "label"])
+        for r in rows:
+            w.writerow([r["keyword"], r["text"], r["name"]])
+        return (f"{safe}.csv", buf.getvalue().encode("utf-8"))
+
+    if fmt == "atext":
+        buf = io.StringIO()
+        w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+        for r in rows:
+            w.writerow([r["keyword"], r["text"], r["name"]])
+        return (f"{safe}-atext.csv", buf.getvalue().encode("utf-8"))
+
+    if fmt == "macos":
+        parts = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+            '<plist version="1.0">',
+            "<array>",
+        ]
+        for r in rows:
+            parts.extend([
+                "\t<dict>",
+                "\t\t<key>phrase</key>",
+                f"\t\t<string>{xml_escape(r['text'])}</string>",
+                "\t\t<key>shortcut</key>",
+                f"\t\t<string>{xml_escape(r['keyword'])}</string>",
+                "\t</dict>",
+            ])
+        parts.extend(["</array>", "</plist>", ""])
+        return ("Text Substitutions.plist", "\n".join(parts).encode("utf-8"))
+
+    if fmt == "alfred":
+        buf = io.BytesIO()
+        info_plist = "\n".join([
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+            '<plist version="1.0">',
+            "<dict>",
+            "\t<key>snippetkeywordprefix</key>",
+            "\t<string></string>",
+            "\t<key>snippetkeywordsuffix</key>",
+            "\t<string></string>",
+            "</dict>",
+            "</plist>",
+            "",
+        ])
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("info.plist", info_plist)
+            for r in rows:
+                uid = r.get("alfredUid") or str(uuid.uuid4()).upper()
+                label = r["name"] or r["keyword"]
+                fname = re.sub(r"[^a-zA-Z0-9 _-]+", " ", label).strip()[:60] or "snippet"
+                zf.writestr(
+                    f"{fname} [{uid}].json",
+                    json.dumps({"alfredsnippet": {"snippet": r["text"], "uid": uid, "name": label, "keyword": r["keyword"]}}, indent=2, ensure_ascii=False),
+                )
+        return (f"{safe}.alfredsnippets", buf.getvalue())
+
+    raise ValueError(f"Unsupported output format: {fmt}")
+
+
+def print_audit(report: dict[str, Any], seats: int, out_path: str | None) -> None:
+    n = len(report["rows"])
+    te_biz_yr = seats * 120
+    te_pro_yr = seats * 60
+    ray_pro_yr = seats * 96
+    slashtype_plan = "$39 once (5 Macs/PCs)" if seats <= 5 else ("$99/yr Team Starter (10 computers, until 31 Mar 2027)" if seats <= 10 else "$240/yr Team (25 computers)")
+    slashtype_3yr = 39 if seats <= 5 else (297 if seats <= 10 else 720)
+    save_3yr = (te_biz_yr * 3) - slashtype_3yr
+
+    lines = [
+        "",
+        f"Slashtype Convert v{VERSION} — Local Migration Summary (zero files uploaded)",
+        f"  Source format : {report['source']}",
+        f"  Converted     : {n} snippets"
+        + (f" ({report['duplicates']} duplicates, {report['no_keyword']} missing keyword, {report['invalid']} skipped)" if (report['duplicates'] or report['no_keyword'] or report['invalid']) else ""),
+        f"  Placeholders  : {report['placeholders_converted']} dynamic macros translated, {report['tab_blanks']} [tab-blank] fields preserved",
+    ]
+    if out_path:
+        lines.append(f"  Written to    : {out_path}")
+    lines.extend([
+        f"  Renewal check : {seats} seats on TextExpander Business = ${te_biz_yr:,}/yr (${te_biz_yr*3:,} over 3 yrs)"
+        f" | TextExpander Pro = ${te_pro_yr:,}/yr | Raycast Pro = ${ray_pro_yr:,}/yr",
+        f"  Slashtype     : {slashtype_plan} (saves ~${save_3yr:,} over 3 yrs vs TextExpander Business)",
+        "  Next step     : Import online -> https://slashtype.co/import-snippets?utm_source=cli-convert",
+        "                  Install Mac app -> brew install --cask founden-bot/slashtype/slashtype",
+        "",
+    ])
+    sys.stderr.write("\n".join(lines))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="slashtype-convert",
+        description="Convert Mac text-expansion snippets locally between TextExpander, Raycast, Espanso, Alfred, aText, macOS plist, and Slashtype, or export ready-to-use vertical snippet packs.",
+    )
+    parser.add_argument("input", nargs="?", help="Input snippet file path (or '-' for stdin).")
+    parser.add_argument("--from", dest="from_fmt", choices=["textexpander", "raycast", "espanso", "alfred", "atext", "macos", "slashtype", "json", "csv"], help="Override auto-detected input format.")
+    parser.add_argument("--to", dest="to_fmt", choices=["slashtype", "raycast", "espanso", "alfred", "textexpander", "atext", "macos"], default="slashtype", help="Target output format (default: slashtype).")
+    parser.add_argument("-o", "--output", help="Output file path (default: stdout for text formats, auto filename for .alfredsnippets).")
+    parser.add_argument("--slash", action="store_true", help="Prefix plain keywords with '/' (recommended when migrating from macOS Text Replacements).")
+    parser.add_argument("--list-packs", action="store_true", help="List bundled vertical snippet packs (127 ready-to-import shortcuts).")
+    parser.add_argument("--pack", help="Export a bundled vertical snippet pack by slug or alias (e.g. support, clinical, recruiting, devtools, sql, devops, ai, sales).")
+    parser.add_argument("--seats", type=int, default=1, help="Team size (1-25) for renewal savings summary (default: 1).")
+    parser.add_argument("--audit-json", action="store_true", help="Output machine-readable JSON audit instead of converted file.")
+    parser.add_argument("--quiet", action="store_true", help="Suppress stderr migration summary.")
+    parser.add_argument("--version", action="version", version=f"slashtype-convert {VERSION}")
+
+    args = parser.parse_args(argv)
+
+    if args.list_packs:
+        print(f"Slashtype Vertical Snippet Packs ({len(PACKS)} packs, {sum(len(p['snippets']) for p in PACKS)} shortcuts):\n")
+        for p in PACKS:
+            aliases = [k for k, v in PACK_ALIASES.items() if v == p["slug"]]
+            alias_str = f" (aliases: {', '.join(aliases)})" if aliases else ""
+            print(f"  {p['slug']:30s} {len(p['snippets']):2d} snippets  {p['shortTitle']}{alias_str}")
+            print(f"    {p['audience']}")
+            sample_kws = " ".join(s["keyword"] for s in p["snippets"][:6])
+            print(f"    Keywords: {sample_kws}\n")
+        print("Export any pack locally to any app format:")
+        print("  slashtype-convert --pack support --to slashtype -o support-pack.json")
+        print("  slashtype-convert --pack clinical --to raycast -o clinical-soap.json")
+        print("  slashtype-convert --pack devtools --to espanso -o devtools.yml")
+        print("Browse all 36 packs online: https://slashtype.co/snippet-packs?utm_source=cli-convert")
+        return 0
+
+    if args.pack:
+        slug = PACK_ALIASES.get(args.pack.lower(), args.pack.lower())
+        pack = next((p for p in PACKS if p["slug"] == slug), None)
+        if not pack:
+            sys.stderr.write(f"Unknown pack '{args.pack}'. Run --list-packs to see available packs.\n")
+            return 2
+        rows = list(pack["snippets"])
+        report = {
+            "source": f"pack:{pack['slug']}",
+            "rows": rows,
+            "found": len(rows),
+            "no_keyword": 0,
+            "duplicates": 0,
+            "invalid": 0,
+            "placeholders_converted": 0,
+            "tab_blanks": sum(count_blanks(r["text"]) for r in rows),
+        }
+        base_name = pack["slug"]
+    else:
+        if not args.input:
+            parser.print_help(sys.stderr)
+            return 2
+        if args.input == "-":
+            raw = sys.stdin.buffer.read()
+            fname = f"stdin.{args.from_fmt or 'csv'}"
+            base_name = "converted-snippets"
+        else:
+            p = Path(args.input)
+            if not p.is_file():
+                sys.stderr.write(f"File not found: {args.input}\n")
+                return 2
+            raw = p.read_bytes()
+            fname = p.name
+            base_name = p.stem
+        report = detect_and_parse(fname, raw, args.from_fmt)
+        if args.slash:
+            report["rows"] = apply_slash(report["rows"])
+
+    if args.audit_json:
+        out = {
+            "version": VERSION,
+            "source": report["source"],
+            "snippets": len(report["rows"]),
+            "found": report["found"],
+            "duplicates": report["duplicates"],
+            "no_keyword": report["no_keyword"],
+            "invalid": report["invalid"],
+            "placeholders_converted": report["placeholders_converted"],
+            "tab_blanks": report["tab_blanks"],
+        }
+        print(json.dumps(out, indent=2))
+        return 0
+
+    default_name, data = export_rows(args.to_fmt, report["rows"], base_name)
+    out_path = args.output
+    if out_path:
+        Path(out_path).write_bytes(data)
+    elif args.to_fmt == "alfred":
+        out_path = default_name
+        Path(out_path).write_bytes(data)
+    else:
+        sys.stdout.buffer.write(data)
+
+    if not args.quiet:
+        print_audit(report, max(1, min(25, args.seats)), out_path)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
