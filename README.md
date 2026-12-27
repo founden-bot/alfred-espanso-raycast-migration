@@ -50,6 +50,33 @@ Raycast's own Cloud Sync needs Raycast Pro ($96 a year, or $10 a month). Without
 
 Prices and steps read on raycast.com and manual.raycast.com in December 2026.
 
+## How do I move out of PhraseExpress, Magical, Text Blaze, Typinator or Keyboard Maestro?
+
+Only Typinator writes a file that other text expanders read. For the other four the way out is a sheet with two columns, `keyword` and `text`, saved as a CSV. The converter above turns that sheet into a file for Espanso, Raycast, Alfred, TextExpander, aText or Slashtype:
+
+```bash
+slashtype-convert phrases.csv --to espanso -o base.yml
+```
+
+### How do I export my phrases from PhraseExpress?
+
+Its manual says it exports one phrase at a time, to a text file. It does print all of them: use **Print phrase list**, include the triggers and save it as a PDF. Copy the phrases you use into the two-column sheet. PhraseExpress is paid once ($99.95 per person for work, free for personal use), so moving away is worth it for sync without a server, for one licence on Mac and Windows together, or to stop paying per person. Steps for Slashtype: [slashtype.co/phraseexpress-alternative](https://slashtype.co/phraseexpress-alternative?utm_source=github-aer-guide).
+
+### How do I get my shortcuts out of Magical?
+
+Its help pages describe importing a CSV, but we found no export there (looked on 27 December 2026). Copy the shortcuts you use into the two-column sheet. Magical works inside Chrome only, and its website now sells AI agents for healthcare and shows no price for the text expander (read 27 December 2026). An app on the computer itself also types your shortcuts in Mail, Slack and Terminal. The free ones and the ones you pay for once are listed at [slashtype.co/magical-alternative-mac](https://slashtype.co/magical-alternative-mac?utm_source=github-aer-guide).
+
+### How do I move my snippets out of Text Blaze?
+
+Text Blaze exports a folder as JSON in its own format, which neither this converter nor Slashtype reads yet. Copy the snippets into the two-column sheet. Formulas and forms stay behind, because the other apps have no equal of them.
+
+### How do I export from Typinator or Keyboard Maestro?
+
+- **Typinator:** export each set as CSV or tab-separated text. A CSV goes straight into the converter.
+- **Keyboard Maestro:** find each macro with a **Typed String** trigger and an **Insert Text** action, and copy its keyword and text into the sheet.
+
+In Slashtype (ours) the sheet needs no converter and no account: on a Mac choose **File > Import Existing Snippets** and drop it there, on a Windows PC choose **Bring snippets from another app**. You see every shortcut before anything is saved, and 20 snippets are free.
+
 ## TextExpander's free plan keeps 5 snippets active. What else is there?
 
 | App | Free | Paid |
@@ -90,6 +117,11 @@ Choose your source and try a small export. First check a shortcut you use every 
 | **Espanso** | `base.yml` (YAML) | Manual Git / iCloud | Yes (supports multi-triggers) |
 | **TextExpander** | `.csv` or `.textexpander` | Pro $60 or Business $120 per user per year | Yes (header or headerless CSV) |
 | **aText** | `.csv` | Cloud folder | Yes |
+| **Typinator** | `.csv` or tab-separated text, per set | Cloud folder | Yes |
+| **PhraseExpress** | none for all phrases; prints them to a PDF | Cloud folder, NAS or SQL server | Through a two-column CSV |
+| **Magical** | no export found in its help pages | Its own account, in Chrome | Through a two-column CSV |
+| **Text Blaze** | `.json` per folder, own format | Its own account | Through a two-column CSV |
+| **Keyboard Maestro** | macros only | Cloud folder | Through a two-column CSV |
 | **macOS Text Replacements** | `Text Substitutions.plist` | iCloud | Yes (auto-offers leading `/` prefix) |
 
 Full JSON schema dataset: [`data/snippet-format-matrix-2027.json`](data/snippet-format-matrix-2027.json).
@@ -97,7 +129,7 @@ Full JSON schema dataset: [`data/snippet-format-matrix-2027.json`](data/snippet-
 ## Pricing After Migration
 - **Slashtype Free**: 20 snippets on 1 computer, no time limit.
 - **Slashtype Personal**: **$39 once** (unlimited snippets, up to 5 computers, Mac or Windows).
-- **Slashtype Team**: **$240/yr flat** (unlimited snippets, up to 25 Macs, zero per-seat fees).
+- **Slashtype Team**: **$240/yr flat** (unlimited snippets, up to 25 computers, Mac or Windows, no fee per person).
 
 ## Official Slashtype Install Channels
 
