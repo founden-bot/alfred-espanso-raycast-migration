@@ -4,7 +4,7 @@ Complete schema reference and open dataset for moving Mac text-expansion snippet
 
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
-## Instant CLI Converter & Vertical Packs (`slashtype-convert` v1.0.0)
+## Instant CLI Converter & Vertical Packs (`slashtype-convert` v1.1.0)
 
 Convert snippet exports **100% locally in Terminal** (zero uploads, zero dependencies) or export **8 ready-to-use vertical snippet packs (127 shortcuts)** — customer support macros, 20 zero-PHI clinical SOAP/DAP/BIRP charting templates with Tab `[blanks]`, technical recruiting replies, developer Git/CLI, SQL analytics, DevOps/Kubernetes, AI prompts, and sales SDR.
 
@@ -52,7 +52,7 @@ Prices and steps read on raycast.com and manual.raycast.com in December 2026.
 
 ## How do I move out of PhraseExpress, Magical, Text Blaze, Typinator or Keyboard Maestro?
 
-Typinator writes a file that other text expanders read, and Text Blaze one that Slashtype reads. For the others the way out is a sheet with two columns, `keyword` and `text`, saved as a CSV. The converter above turns that sheet into a file for Espanso, Raycast, Alfred, TextExpander, aText or Slashtype:
+Typinator writes a file that other text expanders read, and Text Blaze one that this converter reads. For the others the way out is a sheet with two columns, `keyword` and `text`, saved as a CSV. The converter above turns that sheet into a file for Espanso, Raycast, Alfred, TextExpander, aText or Slashtype:
 
 ```bash
 slashtype-convert phrases.csv --to espanso -o base.yml
@@ -70,7 +70,13 @@ Its help pages describe importing a CSV, but we found no export there (looked on
 
 In Text Blaze's dashboard, open Import/Export and choose Export all folders. That saves one JSON file with every snippet. Slashtype for Mac reads it from version 0.3.22: choose File > Import Existing Snippets and drop the file there, with no account. Shortcuts, names, dates, `{clipboard}`, `{cursor}` and text fields come over. Menus and formulas come over as plain text, so check those snippets first.
 
-This command-line converter does not read that file. For another app, copy the snippets into the two-column sheet.
+For Raycast, Espanso, Alfred, TextExpander or aText, this converter reads the same file from version 1.1.0:
+
+```bash
+slashtype-convert text-blaze.json --to raycast -o snippets.json
+```
+
+It turns `{time: MMMM D, YYYY}` into a date placeholder in Raycast's spelling and `{formtext: name=first name}` into `[first name]`.
 
 ### How do I export from Typinator or Keyboard Maestro?
 
@@ -122,7 +128,7 @@ Choose your source and try a small export. First check a shortcut you use every 
 | **Typinator** | `.csv` or tab-separated text, per set | Cloud folder | Yes |
 | **PhraseExpress** | none for all phrases; prints them to a PDF | Cloud folder, NAS or SQL server | Through a two-column CSV |
 | **Magical** | no export found in its help pages | Its own account, in Chrome | Through a two-column CSV |
-| **Text Blaze** | `.json`, one folder or all | Its own account | Slashtype for Mac reads it (0.3.22); other apps through a two-column CSV |
+| **Text Blaze** | `.json`, one folder or all | Its own account | Yes, with this converter (1.1.0) or Slashtype for Mac (0.3.22) |
 | **Keyboard Maestro** | macros only | Cloud folder | Through a two-column CSV |
 | **macOS Text Replacements** | `Text Substitutions.plist` | iCloud | Yes (auto-offers leading `/` prefix) |
 

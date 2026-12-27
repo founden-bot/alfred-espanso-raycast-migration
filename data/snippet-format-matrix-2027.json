@@ -44,6 +44,13 @@
       "prefix_suffix_support": false,
       "cloud_sync_native": "iCloud",
       "slashtype_direct_import": true
+    },
+    {
+      "app": "Text Blaze",
+      "export_format": "JSON {version, folders: [{name, snippets: [{name, shortcut, type, text, html}]}]} (dashboard, Import/Export, Export all folders)",
+      "prefix_suffix_support": false,
+      "cloud_sync_native": true,
+      "slashtype_direct_import": true
     }
   ]
 }

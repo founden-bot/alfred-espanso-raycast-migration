@@ -35,7 +35,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 PACKS: list[dict[str, Any]] = [
   {
@@ -937,6 +937,71 @@ def count_blanks(text: str) -> int:
     return len(re.findall(r"\[[^\[\]\r\n]{1,60}\]", text))
 
 
+# Text Blaze: its dashboard's Import/Export page ("Export all folders") saves {version, folders: [{snippets: [{name,
+# shortcut, type, text, html}]}]}. A styled snippet's plain text is in `text`.
+TB_LETTERS = {"YYYY": "yyyy", "YY": "yy", "DD": "dd", "D": "d", "dddd": "EEEE", "ddd": "EEE", "A": "a",
+              **{k: k for k in ("MMMM", "MMM", "MM", "M", "HH", "H", "hh", "h", "mm", "m", "ss", "s", "a")}}
+TB_UNITS = {"Y": "y", "M": "M", "W": "w", "D": "d", "h": "h", "m": "m"}
+
+
+def _tb_date(match: "re.Match[str]") -> str:
+    parts = [p.strip() for p in match.group(1).split(";") if p.strip()]
+    if not parts or "=" in parts[0] or re.search(r'["\[\]]', parts[0]):
+        return match.group(0)
+    pattern = ""
+    for piece in re.findall(r"([A-Za-z])(\1*)|([^A-Za-z]+)", parts[0]):
+        letters = piece[0] + piece[1]
+        if letters and letters not in TB_LETTERS:
+            return match.group(0)
+        pattern += TB_LETTERS[letters] if letters else piece[2]
+    offset = ""
+    if len(parts) == 2 and re.fullmatch(r"shift\s*=\s*[+-]?\d+[YMWDhm](\s*[+-]\d+[YMWDhm])*", parts[1]):
+        terms = re.findall(r"([+-]?)(\d+)([YMWDhm])", parts[1].split("=", 1)[1])
+        offset = ' offset="' + " ".join(f"{sign or '+'}{n}{TB_UNITS[unit]}" for sign, n, unit in terms) + '"'
+    elif len(parts) > 1:
+        return match.group(0)
+    return f'{{date format="{pattern}"{offset}}}'
+
+
+def _tb_field(match: "re.Match[str]") -> str:
+    kind = match.group(1).lower()
+    named = re.search(r"(?:^|;)\s*name\s*=\s*([^;]+)", match.group(2) or "", re.I)
+    label = re.sub(r'[\[\]\n"`<>=\\|]+', " ", named.group(1)).strip()[:60] if named else ""
+    return f"[{label or {'text': 'text', 'paragraph': 'notes', 'date': 'date'}[kind]}]"
+
+
+def convert_textblaze_commands(text: str) -> tuple[str, int]:
+    """Dates and text fields; menus, formulas and conditions only run in Text Blaze and stay as written."""
+    out = re.sub(r"\{time:\s*([^{}]*)\}", _tb_date, text, flags=re.I)
+    out = re.sub(r"\{form(text|paragraph|date)(?::([^{}]*))?\s*\}", _tb_field, out, flags=re.I)
+    count = len(re.findall(r"\{date format=", out)) - len(re.findall(r"\{date format=", text))
+    return out, count + len(re.findall(r"\{(?:clipboard|cursor)\}", out))
+
+
+def parse_textblaze(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], int]:
+    rows: list[dict[str, str]] = []
+    filled = 0
+    for folder in data["folders"]:
+        for item in (folder.get("snippets") or []) if isinstance(folder, dict) else []:
+            if not isinstance(item, dict):
+                continue
+            text, n = convert_textblaze_commands(str(item.get("text") or ""))
+            filled += n
+            keyword = str(item.get("shortcut") or "").strip()
+            rows.append({"keyword": keyword, "name": str(item.get("name") or "").strip() or keyword, "text": text})
+    return ("textblaze", rows, filled)
+
+
+def is_textblaze(raw: bytes) -> bool:
+    if not raw.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{") or b'"folders"' not in raw:
+        return False
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except ValueError:
+        return False
+    return isinstance(data, dict) and isinstance(data.get("folders"), list)
+
+
 def parse_json_bytes(raw: bytes) -> tuple[str, list[dict[str, str]]]:
     data = json.loads(raw.decode("utf-8-sig"))
     items = data if isinstance(data, list) else data.get("snippets") if isinstance(data, dict) else None
@@ -1209,6 +1274,8 @@ def detect_and_parse(file_name: str, raw: bytes, forced_from: str | None = None)
         source, raw_rows, filled = parse_plist_bytes(raw)
     elif forced_from == "espanso" or lower.endswith(".yml") or lower.endswith(".yaml") or (not forced_from and re.search(rb"(?m)^matches\s*:", raw)):
         source, raw_rows, filled = parse_espanso_yaml(raw)
+    elif forced_from == "textblaze" or (forced_from in (None, "json") and is_textblaze(raw)):
+        source, raw_rows, filled = parse_textblaze(json.loads(raw.decode("utf-8-sig")))
     elif forced_from in ("raycast", "slashtype", "json") or lower.endswith(".json") or raw.lstrip().startswith((b"[", b"{")):
         source, raw_rows = parse_json_bytes(raw)
     else:
@@ -1390,10 +1457,10 @@ def print_audit(report: dict[str, Any], seats: int, out_path: str | None) -> Non
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="slashtype-convert",
-        description="Convert Mac text-expansion snippets locally between TextExpander, Raycast, Espanso, Alfred, aText, macOS plist, and Slashtype, or export ready-to-use vertical snippet packs.",
+        description="Convert Mac text-expansion snippets locally between TextExpander, Raycast, Espanso, Alfred, aText, macOS plist, and Slashtype (Text Blaze exports are read too), or export ready-to-use vertical snippet packs.",
     )
     parser.add_argument("input", nargs="?", help="Input snippet file path (or '-' for stdin).")
-    parser.add_argument("--from", dest="from_fmt", choices=["textexpander", "raycast", "espanso", "alfred", "atext", "macos", "slashtype", "json", "csv"], help="Override auto-detected input format.")
+    parser.add_argument("--from", dest="from_fmt", choices=["textexpander", "raycast", "espanso", "alfred", "atext", "macos", "textblaze", "slashtype", "json", "csv"], help="Override auto-detected input format.")
     parser.add_argument("--to", dest="to_fmt", choices=["slashtype", "raycast", "espanso", "alfred", "textexpander", "atext", "macos"], default="slashtype", help="Target output format (default: slashtype).")
     parser.add_argument("-o", "--output", help="Output file path (default: stdout for text formats, auto filename for .alfredsnippets).")
     parser.add_argument("--slash", action="store_true", help="Prefix plain keywords with '/' (recommended when migrating from macOS Text Replacements).")

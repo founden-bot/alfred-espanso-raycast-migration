@@ -1,5 +1,4 @@
 import json
-import os
 import plistlib
 import subprocess
 import tempfile
@@ -7,7 +6,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-CLI = Path(os.environ["TMPDIR"]) / "slashtype-convert-build" / "slashtype-convert"
+CLI = Path(__file__).resolve().parent.parent / "bin" / "slashtype-convert"
 
 
 def run_cli(*args, stdin_bytes=None):
@@ -88,6 +87,22 @@ class TestSlashtypeConvert(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr.decode())
             rows = json.loads(res.stdout.decode())
             self.assertEqual(rows[0]["keyword"], "/addr")
+
+    def test_textblaze_export(self):
+        snippets = [
+            {"name": "Hello", "shortcut": "/hello", "type": "html", "text": "Hi {formtext: name=first name; default=Sam}, by {time: MMMM D, YYYY; shift=2W}. {clipboard}{cursor}", "html": "<p>Hi</p>"},
+            {"name": "Menu", "shortcut": "/menu", "type": "text", "text": "{formmenu: Low; default=High} {=1+1} {time: MMMM Do} {time: YYYY; at=2026-01-01}"},
+            {"name": "None", "shortcut": "", "type": "text", "text": "x"},
+        ]
+        raw = json.dumps({"version": 7, "folders": [{"name": "Work", "app": "TEXT", "snippets": snippets}, {"name": "Empty"}]}).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "text-blaze.json"
+            path.write_bytes(raw)
+            audit = json.loads(run_cli(str(path), "--audit-json").stdout.decode())
+            self.assertEqual((audit["source"], audit["snippets"], audit["no_keyword"], audit["placeholders_converted"]), ("textblaze", 2, 1, 3))
+            rows = json.loads(run_cli(str(path), "--to", "raycast", "--quiet").stdout.decode())
+        self.assertEqual(rows[0]["text"], 'Hi [first name], by {date format="MMMM d, yyyy" offset="+2w"}. {clipboard}{cursor}')
+        self.assertEqual(rows[1]["text"], snippets[1]["text"])
 
     def test_alfred_prefix_suffix(self):
         with tempfile.TemporaryDirectory() as td:
