@@ -2,6 +2,8 @@
 
 Complete schema reference and open dataset for moving Mac text-expansion snippets across **Alfred** (`.alfredsnippets`), **Espanso** (`base.yml`), **Raycast** (Export Snippets JSON), **TextExpander** (CSV), **aText** (CSV), and **macOS Text Substitutions** (`.plist`).
 
+- **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917) — 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
+
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
 ## Instant CLI Converter & Vertical Packs (`slashtype-convert` v1.1.0)
