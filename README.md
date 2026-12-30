@@ -168,3 +168,9 @@ Use the same cloud-synced snippet library across macOS, launchers, and browsers:
 - **日本語:** [PhraseExpress代替](https://slashtype.co/ja/phraseexpress-alternative?utm_source=github-cli) · [Text Blaze代替](https://slashtype.co/ja/text-blaze-alternative?utm_source=github-cli) · [TextExpander代替](https://slashtype.co/ja/textexpander-mac?utm_source=github-cli)
 - **한국어:** [TextExpander 대안](https://slashtype.co/ko/textexpander-alternative-mac?utm_source=github-cli) · [Windows 상용구 입력기](https://slashtype.co/ko/windows-text-expander?utm_source=github-cli)
 - **Europe:** [DE Text Blaze](https://slashtype.co/de/text-blaze-alternative?utm_source=github-cli) · [FR PhraseExpress](https://slashtype.co/fr/alternative-phraseexpress?utm_source=github-cli) · [ES PhraseExpress](https://slashtype.co/es/alternativa-phraseexpress?utm_source=github-cli) · [NL PhraseExpress](https://slashtype.co/nl/phraseexpress-alternatief?utm_source=github-cli)
+
+## Direct Checkout & Offline Clipboard (January 2027)
+
+- **Solo Pro Lifetime (New Year offer through Jan 31, 2027):** [**$19 once with code `NEWYEAR27`**](https://slashtype.co/deal/newyear?utm_source=github-migration&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (regularly $39) — unlimited snippets across up to 5 Mac or Windows computers plus browser, Gmail, Outlook, iPhone, and Android companions.
+- **Team Starter (flat rate through Mar 31, 2027):** [**$99/year flat**](https://slashtype.co/teams?utm_source=github-migration&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) for up to 10 computers & 10 people (shared team library + private snippets per teammate, zero per-seat fees).
+- **Slashtype Clipboard for Mac:** [**$4.99 once**](https://slashtype.co/clipboard-manager-for-mac?utm_source=github-migration&utm_medium=repo&utm_campaign=direct-workflow-pull-jan27) (7-day free trial) — pure native Swift clipboard history & saved texts with zero network permission and automatic password-manager exclusion.
