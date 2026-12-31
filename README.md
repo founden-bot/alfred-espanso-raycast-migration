@@ -4,6 +4,7 @@ Complete schema reference and open dataset for moving Mac text-expansion snippet
 
 - **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917) — 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
 
+- **Private Shortcut Compatibility Audit (13 apps, zero upload, zero account):** Check which of your real shortcuts from **Beeftext**, **OSlash**, **Magical**, **TextExpander**, **Text Blaze**, **AutoHotkey**, **Quicktext**, **PhraseExpress**, **aText**, **Espanso**, **Raycast**, **Alfred**, or **macOS** work as-is, need review (exact unconvertible tokens named), or skip before switching — see [`COMPATIBILITY.md`](./COMPATIBILITY.md) or test live in your browser at [slashtype.co/import-snippets](https://slashtype.co/import-snippets?utm_source=github-aer-guide).
 - **Free Multi-Format Browser Converter:** [slashtype.co/snippet-converter](https://slashtype.co/snippet-converter?utm_source=github-aer-guide)
 
 ## Instant CLI Converter & Vertical Packs (`slashtype-convert` v1.1.0)
